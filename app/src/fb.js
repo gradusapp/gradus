@@ -1,0 +1,80 @@
+// Firebase layer for Kaizen: login and cloud data with offline cache.
+import { initializeApp } from 'firebase/app';
+import {
+  getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+  sendPasswordResetEmail, signOut, updateProfile, GoogleAuthProvider, signInWithPopup,
+  signInWithRedirect, getRedirectResult, browserLocalPersistence, setPersistence
+} from 'firebase/auth';
+import {
+  initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+  doc, setDoc, deleteDoc, collection, onSnapshot, serverTimestamp
+} from 'firebase/firestore';
+
+const firebaseConfig = {
+  apiKey: 'AIzaSyAEv4ESrWMyc4SSvKPLGj3ODOwoBijqUMQ',
+  authDomain: 'kaizen-a0287.firebaseapp.com',
+  projectId: 'kaizen-a0287',
+  storageBucket: 'kaizen-a0287.firebasestorage.app',
+  messagingSenderId: '548231505517',
+  appId: '1:548231505517:web:68210ea1bad62bd104c164'
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+auth.languageCode = 'es';
+setPersistence(auth, browserLocalPersistence).catch(() => {});
+let db;
+try {
+  db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+} catch (e) {
+  db = initializeFirestore(app, {});
+}
+
+const standalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+
+const ERR = {
+  'auth/invalid-email': 'Ese mail no es válido.',
+  'auth/missing-password': 'Escribí la contraseña.',
+  'auth/invalid-credential': 'Mail o contraseña incorrectos.',
+  'auth/wrong-password': 'Mail o contraseña incorrectos.',
+  'auth/user-not-found': 'No hay ninguna cuenta con ese mail.',
+  'auth/email-already-in-use': 'Ya hay una cuenta con ese mail. Probá entrar.',
+  'auth/weak-password': 'La contraseña tiene que tener al menos 6 caracteres.',
+  'auth/too-many-requests': 'Demasiados intentos. Esperá un rato y probá de nuevo.',
+  'auth/network-request-failed': 'No hay conexión. Para entrar la primera vez necesitás internet.',
+  'auth/popup-closed-by-user': 'Se cerró la ventana de Google antes de terminar.',
+  'auth/cancelled-popup-request': 'Se cerró la ventana de Google antes de terminar.',
+  'auth/user-disabled': 'Esta cuenta está desactivada.'
+};
+const msg = e => ERR[e && e.code] || 'No se pudo completar. Probá de nuevo.';
+
+window.KFB = {
+  msg,
+  onUser: cb => onAuthStateChanged(auth, cb),
+  user: () => auth.currentUser,
+  login: (email, pass) => signInWithEmailAndPassword(auth, email, pass),
+  register: async (name, email, pass) => {
+    const c = await createUserWithEmailAndPassword(auth, email, pass);
+    if (name) await updateProfile(c.user, { displayName: name });
+    return c;
+  },
+  reset: email => sendPasswordResetEmail(auth, email),
+  google: () => {
+    const p = new GoogleAuthProvider();
+    p.setCustomParameters({ prompt: 'select_account' });
+    return signInWithPopup(auth, p).catch(e => {
+      if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')) return signInWithRedirect(auth, p);
+      throw e;
+    });
+  },
+  redirectResult: () => getRedirectResult(auth).catch(() => null),
+  logout: () => signOut(auth),
+  standalone,
+  // data
+  watchMain: (uid, cb, err) => onSnapshot(doc(db, 'users', uid), { includeMetadataChanges: false }, s => cb(s.exists() ? s.data() : null, s.metadata.hasPendingWrites, s.metadata.fromCache), err),
+  watchSessions: (uid, cb, err) => onSnapshot(collection(db, 'users', uid, 'sessions'), s => cb(s.docs.map(d => d.data()), s.metadata.hasPendingWrites, s.metadata.fromCache), err),
+  saveMain: (uid, data) => setDoc(doc(db, 'users', uid), { ...data, updatedAt: serverTimestamp() }),
+  saveSession: (uid, ses) => setDoc(doc(db, 'users', uid, 'sessions', ses.id), ses),
+  delSession: (uid, id) => deleteDoc(doc(db, 'users', uid, 'sessions', id))
+};
+window.dispatchEvent(new Event('kfb-ready'));
