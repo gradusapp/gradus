@@ -38,7 +38,7 @@ if (EMU) {
   connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
   connectFirestoreEmulator(db, 'localhost', 8080);
 }
-const ADMIN = '__ADMIN_UID__';
+const ADMIN = 'YtqF1XSlJKW81qOp1NxcClf9Bmz1';
 const ts = v => (v && v.toMillis ? v.toMillis() : 0);
 const plain = d => { const x = d.data({ serverTimestamps: 'estimate' }); for (const k of ['at', 'sent']) if (k in x) x[k] = ts(x[k]); return x; };
 
