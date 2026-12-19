@@ -6,9 +6,11 @@ import {
   signInWithRedirect, getRedirectResult, browserLocalPersistence, setPersistence
 } from 'firebase/auth';
 import {
-  initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  doc, setDoc, deleteDoc, collection, onSnapshot, serverTimestamp
+  initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator,
+  doc, setDoc, updateDoc, deleteDoc, getDoc, getDocs, collection, query, where, orderBy, limit,
+  onSnapshot, serverTimestamp
 } from 'firebase/firestore';
+import { connectAuthEmulator } from 'firebase/auth';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyAEv4ESrWMyc4SSvKPLGj3ODOwoBijqUMQ',
@@ -29,6 +31,16 @@ try {
 } catch (e) {
   db = initializeFirestore(app, {});
 }
+
+// Solo para pruebas locales con el emulador de Firebase.
+const EMU = location.hostname === 'localhost' && /[?&]emu\b/.test(location.search);
+if (EMU) {
+  connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
+  connectFirestoreEmulator(db, 'localhost', 8080);
+}
+const ADMIN = '__ADMIN_UID__';
+const ts = v => (v && v.toMillis ? v.toMillis() : 0);
+const plain = d => { const x = d.data({ serverTimestamps: 'estimate' }); for (const k of ['at', 'sent']) if (k in x) x[k] = ts(x[k]); return x; };
 
 const standalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 
@@ -75,6 +87,25 @@ window.KFB = {
   watchSessions: (uid, cb, err) => onSnapshot(collection(db, 'users', uid, 'sessions'), s => cb(s.docs.map(d => d.data()), s.metadata.hasPendingWrites, s.metadata.fromCache), err),
   saveMain: (uid, data) => setDoc(doc(db, 'users', uid), { ...data, updatedAt: serverTimestamp() }),
   saveSession: (uid, ses) => setDoc(doc(db, 'users', uid, 'sessions', ses.id), ses),
-  delSession: (uid, id) => deleteDoc(doc(db, 'users', uid, 'sessions', id))
+  delSession: (uid, id) => deleteDoc(doc(db, 'users', uid, 'sessions', id)),
+  // entrenadores
+  isAdmin: uid => uid === ADMIN,
+  watchTrainer: (uid, cb) => onSnapshot(doc(db, 'trainers', uid), s => cb(s.exists() ? plain(s) : null), () => cb(null)),
+  requestTrainer: (uid, name, email) => setDoc(doc(db, 'trainers', uid), { name, email, status: 'pending', at: serverTimestamp() }),
+  dropTrainer: uid => deleteDoc(doc(db, 'trainers', uid)),
+  watchTrainerReqs: cb => onSnapshot(collection(db, 'trainers'), s => cb(s.docs.map(d => ({ uid: d.id, ...plain(d) }))), e => console.warn(e)),
+  setTrainerStatus: (uid, status) => updateDoc(doc(db, 'trainers', uid), { status }),
+  claimCode: (code, uid, name) => setDoc(doc(db, 'codes', code), { uid, name }),
+  dropCode: code => deleteDoc(doc(db, 'codes', code)),
+  getCode: async code => { const s = await getDoc(doc(db, 'codes', code)); return s.exists() ? s.data() : null; },
+  createLink: (sid, l) => setDoc(doc(db, 'links', sid), { trainer: l.trainer, trainerName: l.trainerName, studentName: l.studentName, code: l.code, share: false, at: serverTimestamp() }),
+  watchMyLink: (uid, cb) => onSnapshot(doc(db, 'links', uid), s => cb(s.exists() ? plain(s) : null), () => cb(null)),
+  setShare: (uid, share) => updateDoc(doc(db, 'links', uid), { share }),
+  delLink: sid => deleteDoc(doc(db, 'links', sid)),
+  watchStudents: (uid, cb) => onSnapshot(query(collection(db, 'links'), where('trainer', '==', uid)), s => cb(s.docs.map(d => ({ sid: d.id, ...plain(d) }))), e => console.warn(e)),
+  watchInbox: (sid, cb) => onSnapshot(collection(db, 'links', sid, 'routines'), s => cb(s.docs.map(d => ({ rid: d.id, ...plain(d) }))), e => console.warn(e)),
+  sendRoutine: (sid, by, byName, r) => setDoc(doc(collection(db, 'links', sid, 'routines')), { r, by, byName, used: false, sent: serverTimestamp() }),
+  markUsed: (sid, rid, used) => updateDoc(doc(db, 'links', sid, 'routines', rid), { used }),
+  sharedSessions: async sid => (await getDocs(query(collection(db, 'users', sid, 'sessions'), orderBy('date', 'desc'), limit(15)))).docs.map(d => d.data())
 };
 window.dispatchEvent(new Event('kfb-ready'));

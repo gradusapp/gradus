@@ -1,16 +1,85 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Cada persona puede leer y escribir solo sus propios datos.
+
+    function signed() { return request.auth != null; }
+    function me(uid) { return signed() && request.auth.uid == uid; }
+    function isAdmin() { return signed() && request.auth.uid == '__ADMIN_UID__'; }
+    function trainerDoc() { return /databases/$(database)/documents/trainers/$(request.auth.uid); }
+    function isTrainer() { return signed() && exists(trainerDoc()) && get(trainerDoc()).data.status == 'approved'; }
+    function link(sid) { return get(/databases/$(database)/documents/links/$(sid)).data; }
+    function hasLink(sid) { return exists(/databases/$(database)/documents/links/$(sid)); }
+    function myStudent(sid) { return signed() && hasLink(sid) && link(sid).trainer == request.auth.uid; }
+
+    // Datos de cada persona: solo la propia persona.
     match /users/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if me(uid);
       match /sessions/{sessionId} {
-        allow read, write: if request.auth != null && request.auth.uid == uid;
+        allow write: if me(uid);
+        // Su entrenador solo puede leer si el alumno activó "Compartir mi progreso".
+        allow read: if me(uid) || (isTrainer() && myStudent(uid) && link(uid).share == true);
       }
     }
-    // Todo lo demás está cerrado.
-    match /{document=**} {
-      allow read, write: if false;
+
+    // Pedidos para ser entrenador: los aprueba o rechaza solo el administrador.
+    match /trainers/{uid} {
+      allow get: if me(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if me(uid)
+        && request.resource.data.keys().hasOnly(['name', 'email', 'status', 'at'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.at == request.time;
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['approved', 'rejected'];
+      allow delete: if me(uid) || isAdmin();
     }
+
+    // Código de cada alumno: solo un entrenador aprobado puede buscar uno puntual (no listarlos).
+    match /codes/{code} {
+      allow get: if isTrainer();
+      allow create: if signed()
+        && request.resource.data.keys().hasOnly(['uid', 'name'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && code.matches('GR-[A-Z0-9]{6}');
+      allow delete: if signed() && resource.data.uid == request.auth.uid;
+    }
+
+    // Vínculo alumno-entrenador. Un solo entrenador por alumno.
+    match /links/{sid} {
+      allow read: if me(sid) || (signed() && resource.data.trainer == request.auth.uid);
+      allow create: if isTrainer()
+        && request.resource.data.keys().hasOnly(['trainer', 'trainerName', 'studentName', 'code', 'share', 'at'])
+        && request.resource.data.trainer == request.auth.uid
+        && request.resource.data.share == false
+        && request.resource.data.at == request.time
+        && request.resource.data.trainerName is string && request.resource.data.trainerName.size() <= 80
+        && get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.uid == sid
+        && request.resource.data.studentName == get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.name
+        && sid != request.auth.uid;
+      // El alumno solo puede prender o apagar "compartir".
+      allow update: if me(sid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['share'])
+        && request.resource.data.share is bool;
+      allow delete: if me(sid) || (signed() && resource.data.trainer == request.auth.uid);
+
+      // Rutinas que el entrenador le manda al alumno.
+      match /routines/{rid} {
+        allow read: if me(sid) || myStudent(sid);
+        allow create: if isTrainer() && myStudent(sid)
+          && request.resource.data.by == request.auth.uid
+          && request.resource.data.sent == request.time
+          && request.resource.data.used == false;
+        // El alumno solo marca cuándo la empezó a usar.
+        allow update: if me(sid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used']);
+        allow delete: if me(sid) || myStudent(sid);
+      }
+    }
+
+    match /{document=**} { allow read, write: if false; }
   }
 }

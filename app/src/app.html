@@ -297,10 +297,12 @@ const inW=v=>{v=parseFloat(String(v).replace(',','.'));if(isNaN(v))return '';ret
 function buildLib(){const L=[];for(const g in SRC)for(const s of SRC[g].split('|')){const[n,e,t,id]=s.split(';');L.push({id:id||slug(n),name:n,group:g,equip:EQ[e],t:t||'p'})}return L}
 const exById=id=>S.lib.find(e=>e.id===id)||{id,name:'Ejercicio',group:'Otros',equip:'',t:'p'};
 const act=()=>S.routines.find(r=>r.active);
-const newCode=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='KZ-';for(let i=0;i<4;i++)s+=A[Math.floor(Math.random()*A.length)];return s};
-const C=()=>S.coach||(S.coach={code:newCode(),trainer:null,share:false,notices:[],isTrainer:false,students:null});
+const newCode=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='GR-';const b=crypto.getRandomValues(new Uint8Array(6));for(let i=0;i<6;i++)s+=A[b[i]%A.length];return s};
+const C=()=>{if(!S.coach||!Array.isArray(S.coach.got)||(S.coach.code&&!/^GR-/.test(S.coach.code)))S.coach={code:null,reg:false,seenLink:0,got:[],seenTr:''};return S.coach};
+const isTr=()=>!!(U.treq&&U.treq.status==='approved');
+const isAdm=()=>!!(U.user&&KFB.isAdmin(U.user.uid));
+const myName=()=>((U.user&&U.user.displayName)||'').trim().slice(0,80)||'Sin nombre';
 const fname=n=>String(n||'').split(' ')[0];
-const DEMO_TR='Martín Gómez';
 const rutById=id=>S.routines.find(r=>r.id===id);
 const weekOf=(r,d=new Date())=>Math.max(1,Math.round((monday(d)-monday(pd(r.start)))/6048e5)+1);
 const isStr=e=>e.t==='p'||e.t==='c';
@@ -332,16 +334,36 @@ function applySessions(arr){const ids=new Set(arr.map(s=>s.id));let ch=false;
   for(const s of arr){const js=stable(s);if(sesCache[s.id]!==js){sesCache[s.id]=js;const i=S.sessions.findIndex(x=>x.id===s.id);if(i<0)S.sessions.push(s);else S.sessions[i]=s;ch=true}}
   for(const id of Object.keys(sesCache))if(!ids.has(id)){delete sesCache[id];S.sessions=S.sessions.filter(x=>x.id!==id);ch=true}
   if(ch){sortS();softRender()}}
+/* ---------- entrenador ---------- */
+let coachUnsubs={};
+async function claimCode(){const c=C();for(let k=0;k<5;k++){const code=newCode();try{await KFB.claimCode(code,UID,myName());c.code=code;c.reg=true;save();softRender();return true}catch(e){if(!e||e.code!=='permission-denied')return false}}return false}
+function ensureCode(){if(!UID||!ready||!navigator.onLine||ensureCode.busy)return;const c=C();if(c.reg&&c.code)return;ensureCode.busy=true;claimCode().finally(()=>ensureCode.busy=false)}
+window.addEventListener('online',ensureCode);
+function takeInbox(){if(!S||!U.inbox)return;const c=C();let ch=false;
+  for(const m of U.inbox){if(c.got.includes(m.rid))continue;const o=m.r||{};const have=new Set(S.lib.map(e=>e.id));for(const e of o.lib||[])if(!have.has(e.id))S.lib.push({...e,custom:true});
+    S.routines.push({id:uid(),name:o.name||'Rutina',tipo:o.tipo||'Gimnasio',start:ymd(nextMonday()),adapt:!!o.adapt,info:o.info||'',active:false,days:o.days||[],by:m.byName||'Tu entrenador',trRid:m.rid,fresh:true,used:false,sent:ymd(new Date(m.sent||Date.now()))});
+    c.got.push(m.rid);ch=true}
+  if(ch){save();softRender()}}
+function watchStuBoxes(){const want=new Set((U.studs||[]).map(x=>x.sid));
+  for(const sid in coachUnsubs.box||{})if(!want.has(sid)){coachUnsubs.box[sid]();delete coachUnsubs.box[sid];delete U.sbox[sid]}
+  coachUnsubs.box=coachUnsubs.box||{};for(const sid of want)if(!coachUnsubs.box[sid])coachUnsubs.box[sid]=KFB.watchInbox(sid,arr=>{U.sbox[sid]=arr.filter(x=>x.by===UID);softRender()})}
+function stopStudents(){if(coachUnsubs.studs){coachUnsubs.studs();coachUnsubs.studs=null}for(const sid in coachUnsubs.box||{})coachUnsubs.box[sid]();coachUnsubs.box={};U.studs=[];U.sbox={}}
+function startCoach(u){const add=f=>unsubs.push(f);
+  add(KFB.watchMyLink(u.uid,l=>{U.link=l;softRender()}));
+  add(KFB.watchInbox(u.uid,arr=>{U.inbox=arr;takeInbox()}));
+  add(KFB.watchTrainer(u.uid,t=>{U.treq=t;if(isTr()&&!coachUnsubs.studs)coachUnsubs.studs=KFB.watchStudents(u.uid,arr=>{U.studs=arr;watchStuBoxes();softRender()});else if(!isTr())stopStudents();softRender()}));
+  if(KFB.isAdmin(u.uid))add(KFB.watchTrainerReqs(arr=>{U.reqs=arr;softRender()}));
+  add(stopStudents);ensureCode()}
 function boot(){
   KFB.redirectResult();
   KFB.onUser(u=>{unsubs.forEach(f=>{try{f()}catch(e){}});unsubs=[];if(UID&&S)flush();
-    U.user=u||null;UID=u?u.uid:null;ready=false;S=null;lastMain='';sesCache={};U.wk=false;U.tab='hoy';U.ed=null;U.fin=null;closeSheet();
+    U.user=u||null;UID=u?u.uid:null;ready=false;S=null;lastMain='';sesCache={};U.wk=false;U.tab='hoy';U.ed=null;U.fin=null;Object.assign(U,{link:null,inbox:[],treq:null,studs:[],sbox:{},reqs:[]});closeSheet();
     if(!u){U.am='login';U.aerr='';render();return}
     U.aerr='';
     render();let md,ml=false,sd,sl=false;
     const go=()=>{if(ready||!ml||!sl)return;S=buildS(md,sd);sd.forEach(s=>sesCache[s.id]=stable(s));ready=true;
       if(md){const x={...md};delete x.updatedAt;lastMain=stable(x)}else{flush()}
-      U.calM=ymd(new Date()).slice(0,7);if(S.live)U.wk=true;render()};
+      U.calM=ymd(new Date()).slice(0,7);if(S.live)U.wk=true;render();startCoach(u)};
     unsubs.push(KFB.watchMain(u.uid,(d,pending,fromCache)=>{if(!ready){if(!d&&fromCache)return;md=d;ml=true;return go()}if(!pending)applyMain(d)},e=>{console.warn(e);U.lerr='No pude leer tus datos. Revisá la conexión.';render()}));
     unsubs.push(KFB.watchSessions(u.uid,(arr,pending,fromCache)=>{if(!ready){sd=arr;sl=true;return go()}if(!pending)applySessions(arr)},e=>console.warn(e)));
     setTimeout(()=>{if(UID===u.uid&&!ready){U.lerr='Para entrar la primera vez en este celular necesitás conexión.';render()}},12000);
@@ -464,8 +486,8 @@ function primary(){
 }
 function endEx(){const w=W(),now=Date.now();if(w.phase==='set'){const ws=w.cur>=0;closeSet(now);if(ws){w.phase='rest';w.pt=now;w.beeped=false}else{w.phase='idle';w.cidx=null}}const x=w.ex[w.idx];if(x.t0&&!x.t1)x.t1=now;x.done=true;w.view='list';render();scrollTo(0,0)}
 function openFinish(){const w=W();if(w.phase==='set')closeSet(Date.now());w.phase='idle';U.fin={rating:null,note:'',end:Date.now()};closeSheet();render();scrollTo(0,0)}
-function liveToSession(){const w=W();const ex=w.ex.map(x=>{const e=exById(x.exId);const sets=x.sets.filter(s=>s.ok||s.reps!=='').map(s=>({...s,ok:true,kg:s.kg===''?(e.t==='t'?'':0):s.kg,reps:s.reps===''?0:s.reps}));return{iid:x.iid,exId:x.exId,sets,cardio:x.cardio,t:x.t0&&x.t1?Math.round((x.t1-x.t0)/1000):null}}).filter(x=>x.sets.length||Object.values(x.cardio).some(v=>v!==''&&v!=null));
-  return{id:uid(),rid:w.rid,did:w.did,date:w.date,week:w.week,dur:w.past?null:Math.round(((U.fin&&U.fin.end)||Date.now())-w.t0)/1000|0,ex}}
+function liveToSession(){const w=W();const ex=w.ex.map(x=>{const e=exById(x.exId);const sets=x.sets.filter(s=>s.ok||s.reps!=='').map(s=>({...s,ok:true,kg:s.kg===''?(e.t==='t'?'':0):s.kg,reps:s.reps===''?0:s.reps}));return{iid:x.iid,exId:x.exId,n:e.name,sets,cardio:x.cardio,t:x.t0&&x.t1?Math.round((x.t1-x.t0)/1000):null}}).filter(x=>x.sets.length||Object.values(x.cardio).some(v=>v!==''&&v!=null));
+  return{id:uid(),rid:w.rid,did:w.did,dt:dayTitle(rutById(w.rid),w.did)||'',date:w.date,week:w.week,dur:w.past?null:Math.round(((U.fin&&U.fin.end)||Date.now())-w.t0)/1000|0,ex}}
 function prsOf(ses){const out=[];for(const x of ses.ex){const e=exById(x.exId);if(!x.sets.length||e.t==='t')continue;const b=bestOf(x.exId);if(!b)continue;let best=null;for(const s of x.sets){const k=+s.kg||0,r=+s.reps||0;if(!best||k>best.kg||(k===best.kg&&r>best.reps))best={kg:k,reps:r}}
   if(e.t==='c'?(best.kg>b.kg||(best.kg===b.kg&&best.reps>b.reps)):best.kg>b.kg)out.push({name:e.name,now:e.t==='c'&&!best.kg?best.reps+' reps':dispW(best.kg)+' '+UN()+' × '+best.reps,before:e.t==='c'&&!b.kg?b.reps+' reps':dispW(b.kg)+' '+UN()})}return out}
 
@@ -473,10 +495,15 @@ function prsOf(ses){const out=[];for(const x of ses.ex){const e=exById(x.exId);i
 const BRAND='<div class="brand"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#enso"/></svg><span>GRADUS</span></div>';
 const BRAND_S='<div class="brand"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#enso"/></svg><div><span>GRADUS</span><div class="slogan">Un poco mejor cada semana</div></div></div>';
 const DEMO='';
-const COACH=false;
+const COACH=true;
 const CK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function sumIt(r,it,wk){const e=exById(it.exId);if(e.t==='k')return it.reps||'';return setsFor(r,it,wk)+' × '+(it.reps||'')}
-function noticesHtml(){if(!COACH)return '';const ns=C().notices;if(!ns.length)return '';return ns.map((n,k)=>n.type==='link'?`<div class="notice cn"><b>${esc(n.name)} ahora es tu entrenador</b>Cargó tu código, así que te va a poder armar rutinas. Si no lo reconocés, desvinculalo.<div class="row2"><button class="btn small" data-act="ntOk" data-k="${k}">Listo</button><button class="btn sec small" data-act="trUnlinkAsk">Desvincular</button></div></div>`:`<div class="notice cn"><b>${esc(fname(n.name))} te armó una rutina nueva</b>"${esc(n.rname)}". La revisás y elegís desde cuándo usarla.<div class="row2"><button class="btn small" data-act="ntSee" data-k="${k}">Ver rutina</button><button class="btn sec small" data-act="ntOk" data-k="${k}">Después</button></div></div>`).join('')}
+function noticesHtml(){if(!COACH||!S)return '';const c=C();let h='';
+  if(isAdm()){const n=(U.reqs||[]).filter(x=>x.status==='pending').length;if(n)h+=`<div class="notice cn"><b>${n===1?'Tenés un pedido':'Tenés '+n+' pedidos'} para ser entrenador</b>Lo aprobás o lo rechazás desde tu perfil.<div class="row2"><button class="btn small" data-act="admGo">Ver</button></div></div>`}
+  if(U.treq&&U.treq.status!=='pending'&&c.seenTr!==U.treq.status+U.treq.at)h+=U.treq.status==='approved'?`<div class="notice cn"><b>Ya sos entrenador</b>Tenés la pestaña Alumnos: ahí cargás el código de cada alumno y le armás rutinas.<div class="row2"><button class="btn small" data-act="trSeen">Listo</button></div></div>`:`<div class="notice cn"><b>Tu pedido para ser entrenador no fue aprobado</b>Si creés que es un error, hablalo con quien te pasó la app.<div class="row2"><button class="btn small" data-act="trSeen">Listo</button></div></div>`;
+  if(U.link&&U.link.at>(c.seenLink||0))h+=`<div class="notice cn"><b>${esc(U.link.trainerName)} ahora es tu entrenador</b>Cargó tu código, así que te va a poder armar rutinas. Si no lo reconocés, desvinculalo.<div class="row2"><button class="btn small" data-act="ntLink">Listo</button><button class="btn sec small" data-act="trUnlinkAsk">Desvincular</button></div></div>`;
+  for(const r of S.routines.filter(x=>x.fresh))h+=`<div class="notice cn"><b>${esc(fname(r.by))} te armó una rutina nueva</b>"${esc(r.name)}". La revisás y elegís desde cuándo usarla.<div class="row2"><button class="btn small" data-act="ntSee" data-id="${r.id}">Ver rutina</button><button class="btn sec small" data-act="ntLater" data-id="${r.id}">Después</button></div></div>`;
+  return h}
 function vHoy(){
   const r=act();let h=BRAND_S+noticesHtml();
   if(S.live){const lr=rutById(S.live.rid);h+=`<div class="card hl"><div class="mut sm">Entrenamiento en curso${S.live.past?' (cargando uno pasado)':''}</div><div class="dgr">${esc(dayTitle(lr,S.live.did))}</div><button class="btn" data-act="resume">Continuar</button></div>`}
@@ -592,13 +619,13 @@ function vRut(){
 const REST=[0,30,45,60,75,90,120,150,180,240];
 function vEditor(){
   const E=U.ed,r=E.r;
-  let h=`<div class="edh"><button class="link" data-act="edCancel">Cancelar</button><b>${E.stu!=null?'Para '+esc(fname(C().students[E.stu].name)):E.isNew?'Nueva rutina':'Editar rutina'}</b><button class="btn small" style="width:auto" data-act="edSave">${E.stu!=null?'Enviar':'Guardar'}</button></div>
+  let h=`<div class="edh"><button class="link" data-act="edCancel">Cancelar</button><b>${E.stu!=null?'Para '+esc(fname(stuName(E.stu))):E.isNew?'Nueva rutina':'Editar rutina'}</b><button class="btn small" style="width:auto" data-act="edSave">${E.stu!=null?'Enviar':'Guardar'}</button></div>
   <label class="fl" for="ed-name">Nombre</label><input id="ed-name" data-ef="name" value="${esc(r.name)}" placeholder="Ej.: Rutina de verano">
   <span class="fl">Tipo de entrenamiento</span><div class="chips">${TIPOS.map(t=>`<button class="chip ${r.tipo===t?'on':''}" data-act="edTipo" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
   <label class="fl" for="ed-start">Empieza el</label><input id="ed-start" type="date" data-ef="start" value="${esc(r.start)}">
   <label class="chk"><input type="checkbox" data-ef="adapt" ${r.adapt?'checked':''}><span><b>Fase de adaptación</b><br><span class="mut sm">Las semanas 1 y 2 hacés 2 series por ejercicio, dejando 3 o 4 repeticiones en reserva. Ideal si recién arrancás o volvés después de un tiempo.</span></span></label>
   <label class="fl" for="ed-info">Indicaciones generales (opcional)</label><textarea id="ed-info" data-ef="info" placeholder="Ej.: antes de cada día de fuerza, 5 min de bici suave">${esc(r.info)}</textarea>
-  ${E.stu!=null?`<div class="notice">Le aparece a ${esc(fname(C().students[E.stu].name))} en su app y le llega un mail. Elige desde cuándo usarla y le puede cambiar ejercicios.</div>`:''}
+  ${E.stu!=null?`<div class="notice">Le aparece a ${esc(fname(stuName(E.stu)))} en su app. Elige desde cuándo usarla y le puede cambiar ejercicios.</div>`:''}
   ${E.isNew&&E.stu==null?`<label class="chk"><input type="checkbox" data-ef="activate" ${E.activate?'checked':''}><span>Usar esta rutina desde la fecha de inicio (la actual pasa a "anteriores")</span></label>`:''}
   <h2>Días</h2>`;
   h+=r.days.map((d,di)=>`<div class="dcard"><div class="dh"><b>Día ${di+1}</b>${r.days.length>1?`<button class="link" style="color:var(--mut)" data-act="edDelDay" data-d="${di}">Quitar día</button>`:''}</div>
@@ -646,36 +673,41 @@ function vPer(){
   if(S.profile.showBw)h+=`<h2>Peso corporal</h2><div class="card">${bw.length?`<div class="dgr" style="margin:0">${dispW(bw[bw.length-1].kg)} ${UN()}</div><div class="sm mut">Último registro: ${dmy(bw[bw.length-1].date)}</div>`:'<p class="mut">Opcional: anotalo cuando quieras, por ejemplo una vez por semana.</p>'}${spark}
   <div class="inl" style="margin-top:10px"><input id="bw-in" inputmode="decimal" placeholder="Tu peso en ${UN()}" aria-label="Peso corporal"><button class="btn small" data-act="bwAdd">Anotar</button></div></div>`;
   const cc=C();
-  if(COACH)h+=`<h2>Entrenador</h2><div class="card">${cc.trainer?`<div class="stu"><div><span class="mut sm">Tu entrenador</span><div class="dgr" style="margin:2px 0 0">${esc(cc.trainer)}</div></div><button class="btn sec small" style="width:auto" data-act="trUnlinkAsk">Desvincular</button></div>
-  <label class="chk"><input type="checkbox" data-kf="share" ${cc.share?'checked':''}><span><b>Compartir mi progreso con ${esc(fname(cc.trainer))}</b><br><span class="mut sm">Ve tus entrenamientos: pesos, series y cómo te sentiste. Lo podés apagar cuando quieras.</span></span></label>`:`<p class="sm mut" style="margin-top:0">Si tenés entrenador, pasale tu código: lo carga en su app y te puede armar rutinas.</p>`}
-  <span class="fl">Tu código</span><div class="code">${esc(cc.code)}</div>
-  <div class="row2"><button class="btn sec small" data-act="codeCopy">Copiar</button><button class="btn sec small" data-act="codeNew">Cambiar mi código</button></div>
-  ${cc.trainer?`<button class="demo-btn" data-act="demoTrRut">Demo: simular que ${esc(fname(cc.trainer))} te manda una rutina</button>`:`<button class="demo-btn" data-act="demoTrLink">Demo: simular que un entrenador carga tu código</button>`}</div>`;
+  if(COACH){const L=U.link;h+=`<h2>Entrenador</h2><div class="card">${L?`<div class="stu"><div><span class="mut sm">Tu entrenador</span><div class="dgr" style="margin:2px 0 0">${esc(L.trainerName)}</div></div><button class="btn sec small" style="width:auto" data-act="trUnlinkAsk">Desvincular</button></div>
+  <label class="chk"><input type="checkbox" data-kf="share" ${L.share?'checked':''}><span><b>Compartir mi progreso con ${esc(fname(L.trainerName))}</b><br><span class="mut sm">Ve tus últimos entrenamientos: pesos, series y cómo te sentiste. Lo podés apagar cuando quieras.</span></span></label>`:`<p class="sm mut" style="margin-top:0">Si tenés entrenador, pasale tu código: lo carga en su app y te puede armar rutinas.</p>`}
+  <span class="fl">Tu código</span>${cc.reg?`<div class="code">${esc(cc.code)}</div>
+  <div class="row2"><button class="btn sec small" data-act="codeCopy">Copiar</button><button class="btn sec small" data-act="codeNew">Cambiar mi código</button></div>`:`<p class="sm mut">Se genera cuando tengas conexión.</p>`}</div>`;
+  const T=U.treq;h+=`<h2>Cuenta de entrenador</h2><div class="card">${!T?`<p class="sm mut" style="margin-top:0">Si sos entrenador, pedí la cuenta: se aprueba a mano y después tenés la pestaña Alumnos para armarles rutinas.</p><button class="btn sec" data-act="trReqAsk">Soy entrenador</button>`
+   :T.status==='pending'?`<p style="margin-top:0"><b>Pedido enviado</b></p><p class="sm mut">Cuando lo aprueben te aparece la pestaña Alumnos.</p><button class="btn sec" data-act="trDropAsk">Cancelar el pedido</button>`
+   :T.status==='approved'?`<p style="margin-top:0"><b>Sos entrenador</b></p><p class="sm mut">Tus alumnos están en la pestaña Alumnos.</p><button class="btn sec" data-act="trDropAsk">Dejar de ser entrenador</button>`
+   :`<p style="margin-top:0"><b>Tu pedido no fue aprobado</b></p><button class="btn sec" data-act="trDropAsk">Volver a pedirlo más adelante</button>`}</div>`;
+  if(isAdm()){const rq=(U.reqs||[]).slice().sort((a,b)=>b.at-a.at),pend=rq.filter(x=>x.status==='pending'),ok=rq.filter(x=>x.status==='approved');
+   h+=`<h2 id="adm">Administrador</h2><div class="card"><b>Pedidos para ser entrenador</b>${pend.length?pend.map(x=>`<div class="sr2"><div><b>${esc(x.name)}</b><div class="sm mut">${esc(x.email)} · ${x.at?dmy(ymd(new Date(x.at))):''}</div></div></div><div class="row2" style="margin:6px 0 12px"><button class="btn small" data-act="admSet" data-u="${x.uid}" data-v="approved">Aprobar</button><button class="btn sec small" data-act="admSet" data-u="${x.uid}" data-v="rejected">Rechazar</button></div>`).join(''):'<p class="sm mut">No hay pedidos pendientes.</p>'}
+   <b style="display:block;margin-top:14px">Entrenadores aprobados</b>${ok.length?ok.map(x=>`<div class="sr2"><div><b>${esc(x.name)}</b><div class="sm mut">${esc(x.email)}</div></div><button class="btn sec small" style="width:auto" data-act="admDelAsk" data-u="${x.uid}">Quitar</button></div>`).join(''):'<p class="sm mut">Todavía ninguno.</p>'}
+   <p class="sm mut" style="margin-top:12px">Acá no ves datos de entrenamiento de nadie: solo los pedidos.</p></div>`}}
   h+=`<h2>Ajustes</h2><div class="card"><span class="fl" style="margin-top:0">Unidad de peso</span><div class="seg"><button class="${!isLb()?'on':''}" data-act="unit" data-v="kg">Kilos</button><button class="${isLb()?'on':''}" data-act="unit" data-v="lb">Libras</button></div>
   <span class="fl">Apariencia</span><div class="seg"><button class="${S.profile.theme!=='light'?'on':''}" data-act="theme" data-v="dark">Oscuro</button><button class="${S.profile.theme==='light'?'on':''}" data-act="theme" data-v="light">Claro</button></div>
   <label class="chk"><input type="checkbox" data-pf="showBw" ${S.profile.showBw?'checked':''}><span><b>Anotar mi peso corporal</b><br><span class="mut sm">Opcional. Si lo activás, aparece una sección para registrarlo cuando quieras.</span></span></label>
-  ${COACH?`<label class="chk"><input type="checkbox" data-kf="isTrainer" ${cc.isTrainer?'checked':''}><span><b>Demo: probar la cuenta de entrenador</b><br><span class="mut sm">Suma la pestaña Alumnos. En la versión final se pide al crear la cuenta y lo aprobás vos por mail.</span></span></label>`:''}
   <div style="margin-top:4px;display:grid;gap:10px"><button class="btn sec" data-act="pastOpen">Cargar un entrenamiento pasado</button><button class="btn sec" data-act="export">Descargar mis datos (Excel)</button><button class="btn sec" data-act="welShow">Ver la bienvenida de nuevo</button></div>
   </div>`;
   {const u=U.user||{};h+=`<h2>Cuenta</h2><div class="card"><b>${esc(u.displayName||'Sin nombre')}</b><div class="mut sm">${esc(u.email||'')}</div><div style="margin-top:12px"><button class="btn sec" data-act="logoutAsk">Cerrar sesión</button></div></div>`}
   return h+DEMO;
 }
-function seedStudents(){const today=new Date();const d=n=>ymd(addD(today,-n));
-  return [{id:uid(),name:'Lucía Fernández',code:'KZ-7HQ2',share:true,routines:[{name:'Fuerza 3 días',sent:d(20),active:true}],
-    log:[{date:d(1),day:'Día 3 · Piernas',rating:'b',ex:'Sentadilla con barra 50 × 8 · 50 × 8 · 52,5 × 6'},{date:d(3),day:'Día 2 · Espalda · Bíceps',rating:'r',ex:'Jalón al pecho 40 × 10 · 40 × 10 · 40 × 9'},{date:d(5),day:'Día 1 · Pecho · Tríceps',rating:'b',ex:'Press plano con mancuernas 16 × 10 · 16 × 10 · 16 × 8'}],
-    changes:[{date:d(5),txt:'Cambió Press inclinado con mancuernas por Press inclinado en máquina'}]},
-   {id:uid(),name:'Tomás Ruiz',code:'KZ-M4PX',share:false,routines:[],log:[],changes:[]}]}
-function vAlu(){const c=C();if(!c.students)c.students=seedStudents();
-  let h=BRAND+'<h1>Alumnos</h1><p class="sm mut">Cada alumno te pasa su código. Lo cargás acá y le podés armar rutinas: le aparecen en su app y le llega un mail.</p>';
+const stuName=sid=>{const x=(U.studs||[]).find(z=>z.sid===sid);return x?x.studentName:''};
+function vAlu(){const st=(U.studs||[]).slice().sort((a,b)=>a.studentName.localeCompare(b.studentName,'es'));
+  let h=BRAND+'<h1>Alumnos</h1><p class="sm mut">Cada alumno te pasa el código de su perfil. Lo cargás acá y le podés armar rutinas: le aparecen en su app.</p>';
   h+=`<button class="btn" data-act="stuAddOpen">+ Agregar alumno</button>`;
-  if(!c.students.length)h+='<p class="mut" style="margin-top:16px">Todavía no tenés alumnos.</p>';
-  h+=c.students.map((s,k)=>{const cur=s.routines.find(r=>r.active)||s.routines[s.routines.length-1];return `<div class="card"><div class="stu"><div><b>${esc(s.name)}</b><small>${cur?`Rutina: ${esc(cur.name)}${cur.active?'':' · enviada el '+dmy(cur.sent)+', sin empezar'}`:'Todavía no le armaste ninguna rutina'}</small></div></div>
-    <div class="row2" style="margin-top:12px"><button class="btn small" data-act="stuRut" data-k="${k}">Armar rutina</button>${s.share?`<button class="btn sec small" data-act="stuOpen" data-k="${k}">Ver progreso</button>`:`<button class="btn sec small" disabled>No comparte su progreso</button>`}</div></div>`}).join('');
+  if(!st.length)h+='<p class="mut" style="margin-top:16px">Todavía no tenés alumnos.</p>';
+  h+=st.map(s=>{const rs=(U.sbox[s.sid]||[]).slice().sort((a,b)=>b.sent-a.sent),cur=rs.find(r=>r.used)||rs[0];return `<div class="card"><div class="stu"><div><b>${esc(s.studentName)}</b><small>${cur?`Rutina: ${esc(cur.r.name)}${cur.used?(cur.used>ymd(new Date())?' · la empieza el ':' · la usa desde el ')+dmy(cur.used):' · enviada el '+dmy(ymd(new Date(cur.sent)))+', sin empezar'}`:'Todavía no le armaste ninguna rutina'}</small></div></div>
+    <div class="row2" style="margin-top:12px"><button class="btn small" data-act="stuRut" data-s="${s.sid}">Armar rutina</button>${s.share?`<button class="btn sec small" data-act="stuOpen" data-s="${s.sid}">Ver progreso</button>`:`<button class="btn sec small" data-act="stuOpen" data-s="${s.sid}">Opciones</button>`}</div></div>`}).join('');
   return h+DEMO}
-function stuSheet(k){const s=C().students[k];
-  openSheet(`<h2>${esc(s.name)}</h2>${s.changes.length?`<h3>Cambios que hizo en tu rutina</h3>${s.changes.map(x=>`<div class="sr2"><span>${esc(x.txt)}</span><span class="mut">${dmy(x.date)}</span></div>`).join('')}`:''}
-  <h3>Últimos entrenamientos</h3>${s.log.length?s.log.map(x=>`<div class="sr2"><div><b>${esc(x.day)}</b> <span class="dot ${x.rating}"></span><div class="sm mut">${esc(x.ex)}</div></div><span class="mut">${dmy(x.date)}</span></div>`).join(''):'<p class="mut">Todavía no entrenó con la rutina que le mandaste.</p>'}
-  <div style="margin-top:16px"><button class="btn danger" data-act="stuDelAsk" data-k="${k}">Dejar de ser su entrenador</button></div>`)}
+async function stuSheet(sid){const s=(U.studs||[]).find(z=>z.sid===sid);if(!s)return;
+  const foot=`<div style="margin-top:16px"><button class="btn danger" data-act="stuDelAsk" data-s="${sid}">Dejar de ser su entrenador</button></div>`;
+  if(!s.share)return openSheet(`<h2>${esc(s.studentName)}</h2><p class="mut">No comparte su progreso. Si quiere, lo activa desde su perfil.</p>${foot}`);
+  openSheet(`<h2>${esc(s.studentName)}</h2><p class="mut">Cargando…</p>`);
+  let ses;try{ses=await KFB.sharedSessions(sid)}catch(e){return openSheet(`<h2>${esc(s.studentName)}</h2><p class="mut">No pude cargar su progreso. Revisá la conexión.</p>${foot}`)}
+  const row=x=>{const e=S.lib.find(z=>z.id===x.exId)||{t:x.cardio&&Object.values(x.cardio).some(v=>v)?'k':'p'};const n=x.n||e.name||'Ejercicio';return `<div class="sm mut">${esc(n)}: ${esc(e.t==='k'?cardioTxt(x.cardio||{}):setsTxt(e,x.sets||[]))}</div>`};
+  openSheet(`<h2>${esc(s.studentName)}</h2><h3>Últimos entrenamientos</h3>${ses.length?ses.map(x=>`<div class="sr2"><div><b>${esc(x.dt||'Entrenamiento')}</b> ${x.rating?`<span class="dot ${x.rating}"></span>`:''}${(x.ex||[]).map(row).join('')}${x.note?`<div class="sm" style="margin-top:4px">"${esc(x.note)}"</div>`:''}</div><span class="mut">${dmy(x.date)}</span></div>`).join(''):'<p class="mut">Todavía no cargó entrenamientos.</p>'}${foot}`)}
 const TABS=[['hoy','Hoy','<svg viewBox="0 0 100 100"><use href="#enso"/></svg>'],['rut','Rutinas','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>'],['lib','Ejercicios','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12"/></svg>'],['per','Perfil','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>']];
 const WEL=[['','Anotá tus entrenamientos en segundos y mirá cómo vas progresando.'],
  ['Tu rutina, como la quieras','Armala por días eligiendo grupos musculares, importala o cargá tu Excel. Si un ejercicio te molesta, lo cambiás y el resto queda igual.'],
@@ -686,12 +718,12 @@ function vWelcome(){const k=U.wstep||0,[ti,tx]=WEL[k],last=k===WEL.length-1;
   <div class="welc">${k===0?`<svg class="welogo" viewBox="0 0 100 100" aria-hidden="true"><use href="#enso"/></svg><div class="welw">GRADUS</div><div class="slogan big">Un poco mejor cada semana</div>`:`<svg class="welogo sm" viewBox="0 0 100 100" aria-hidden="true"><use href="#enso"/></svg><h1>${ti}</h1>`}<p class="welp">${tx}</p></div>
   <div class="weld">${WEL.map((_,j)=>`<i class="${j===k?'on':''}"></i>`).join('')}</div>
   <button class="btn" data-act="welNext">${last?'Empezar':'Siguiente'}</button></div>`}
-const tabsNow=()=>COACH&&C().isTrainer?[...TABS.slice(0,3),['alu','Alumnos','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2 .6 3.2 2.2 3.8 5"/></svg>'],TABS[3]]:TABS;
+const tabsNow=()=>COACH&&isTr()?[...TABS.slice(0,3),['alu','Alumnos','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2 .6 3.2 2.2 3.8 5"/></svg>'],TABS[3]]:TABS;
 function render(){
   if(!U.user||!ready){document.body.classList.add('full');document.body.classList.toggle('light',!!(S&&S.profile.theme==='light'));$('#tabs').innerHTML='';$('#app').innerHTML=U.user?vLoading():vAuth();return}
   if(U.welOn||(!S.welcomed&&!S.live)){document.body.classList.add('full');document.body.classList.toggle('light',S.profile.theme==='light');$('#app').innerHTML=vWelcome();$('#tabs').innerHTML='';save();return}
   const full=!!(U.ed||U.fin||(S.live&&U.wk));document.body.classList.toggle('full',full);document.body.classList.toggle('light',S.profile.theme==='light');document.body.classList.toggle('past',!!(S.live&&S.live.past));
-  $('#app').innerHTML=U.ed?vEditor():U.fin?vFinish():(S.live&&U.wk)?vWorkout():({hoy:vHoy,rut:vRut,lib:vLib,per:vPer,alu:vAlu})[U.tab==='alu'&&!(COACH&&C().isTrainer)?(U.tab='per'):U.tab]();
+  $('#app').innerHTML=U.ed?vEditor():U.fin?vFinish():(S.live&&U.wk)?vWorkout():({hoy:vHoy,rut:vRut,lib:vLib,per:vPer,alu:vAlu})[U.tab==='alu'&&!(COACH&&isTr())?(U.tab='per'):U.tab]();
   const tb=tabsNow();$('#tabs').style.setProperty('--nt',tb.length);$('#tabs').innerHTML=tb.map(([k,l,ic])=>`<button class="${U.tab===k?'on':''}" data-act="tab" data-v="${k}" aria-label="${l}">${ic}<span>${l}</span></button>`).join('');
   save();tick();syncWake();
 }
@@ -843,7 +875,7 @@ const A={
     <label class="fl" for="past-day">Día de la rutina</label><select id="past-day">${r.days.map((d,i)=>`<option value="${d.id}">Día ${i+1} · ${esc(short(d.groups))}</option>`).join('')}</select><div style="margin-top:16px"><button class="btn" data-act="pastGo">Empezar a cargar</button></div>`)},
   pastGo:()=>{const dt=$('#past-d').value;if(!dt)return toast('Elegí una fecha');startWorkout($('#past-day').value,dt,true)},
   newRut:()=>{U.ed={isNew:true,activate:true,r:{id:uid(),name:'',tipo:'Gimnasio',start:ymd(nextMonday()),adapt:false,info:'',active:false,days:[{id:uid(),groups:[],items:[]}]}};render();scrollTo(0,0)},
-  edit:d=>{const o=rutById(d.id);if(o.fresh){o.fresh=false;C().notices=C().notices.filter(n=>n.rid!==o.id)}U.ed={isNew:false,r:JSON.parse(JSON.stringify(o))};render();scrollTo(0,0)},
+  edit:d=>{const o=rutById(d.id);if(o.fresh){o.fresh=false;save()}U.ed={isNew:false,r:JSON.parse(JSON.stringify(o))};render();scrollTo(0,0)},
   dup:d=>{const o=JSON.parse(JSON.stringify(rutById(d.id)));o.id=uid();o.name=o.name+' (copia)';o.active=false;o.start=ymd(nextMonday());o.days.forEach(x=>{x.id=uid();x.items.forEach(i=>{i.iid=uid();delete i.hist})});U.ed={isNew:true,activate:false,r:o};render();scrollTo(0,0);toast('Copia lista para editar')},
   share:d=>{const t=toJSON(rutById(d.id));openSheet(`<h2>Compartir rutina</h2><p class="sm mut">En la versión final esto genera un link para mandarle a un amigo. En la demo, copiá este texto: tu amigo lo pega en "Importar".</p><textarea id="sh-ta" readonly style="min-height:160px;font-size:12px">${esc(t)}</textarea><div style="margin-top:12px"><button class="btn" data-act="copySh">Copiar</button></div>`)},
   copySh:()=>copyText($('#sh-ta').value,'sh-ta'),
@@ -852,12 +884,13 @@ const A={
   impParse:()=>{try{impPreview(parseImport($('#imp-ta').value))}catch(e){toast('No pude leer la rutina: revisá que esté completo el texto')}},
   impDo:d=>{const r=fromJSON(U.imp);r.start=$('#imp-start').value||r.start;if(d.v==='1'){S.routines.forEach(x=>x.active=false);r.active=true}S.routines.push(r);U.imp=null;closeSheet();U.tab='rut';render();toast(d.v==='1'?'Rutina importada y en uso':'Rutina guardada')},
   actOpen:d=>openSheet(`<h2>${rutById(d.id).used===false||(rutById(d.id).by&&!rutById(d.id).used)?'Usar':'Usar de nuevo'} "${esc(rutById(d.id).name)}"</h2><label class="fl" for="act-d">¿Desde cuándo?</label><input id="act-d" type="date" value="${ymd(nextMonday())}"><p class="sm mut">La rutina actual pasa a "anteriores" con todo su historial.</p><div style="margin-top:14px"><button class="btn" data-act="actDo" data-id="${d.id}">Usar esta rutina</button></div>`),
-  actDo:d=>{const r=rutById(d.id);S.routines.forEach(x=>x.active=false);r.active=true;r.used=true;if(r.fresh){r.fresh=false;C().notices=C().notices.filter(n=>n.rid!==r.id)}r.start=$('#act-d').value||ymd(nextMonday());closeSheet();render();toast('Rutina activada')},
+  actDo:d=>{const r=rutById(d.id);S.routines.forEach(x=>x.active=false);r.active=true;const first=r.by&&!r.used;r.used=true;r.fresh=false;r.start=$('#act-d').value||ymd(nextMonday());if(first&&r.trRid&&UID)KFB.markUsed(UID,r.trRid,r.start).catch(()=>{});closeSheet();render();toast('Rutina activada')},
   edCancel:()=>{U.ed=null;render();scrollTo(0,0)},
   edSave:()=>{const E=U.ed,r=E.r;if(!r.name.trim())return toast('Ponele un nombre a la rutina');if(!r.days.some(d=>d.items.length))return toast('Agregá al menos un ejercicio');
-    if(E.stu!=null){const s=C().students[E.stu];s.routines.push({name:r.name.trim(),sent:ymd(new Date()),active:false});U.ed=null;U.tab='alu';render();scrollTo(0,0);return toast('Rutina enviada a '+fname(s.name)+'. En la versión final también le llega un mail')}
+    if(E.stu!=null){const sid=E.stu,n=stuName(sid),ids=new Set(r.days.flatMap(d=>d.items.map(i=>i.exId)));const o=JSON.parse(JSON.stringify({id:r.id,name:r.name.trim(),tipo:r.tipo,adapt:!!r.adapt,info:r.info||'',days:r.days,lib:S.lib.filter(e=>e.custom&&ids.has(e.id))}));
+      KFB.sendRoutine(sid,UID,myName(),o).catch(e=>{console.warn(e);toast('No se pudo enviar la rutina. Probá de nuevo.')});U.ed=null;U.tab='alu';render();scrollTo(0,0);return toast('Rutina enviada a '+fname(n))}
     if(E.isNew){if(E.activate){S.routines.forEach(x=>x.active=false);r.active=true}S.routines.push(r)}else{const i=S.routines.findIndex(x=>x.id===r.id);S.routines[i]=r}
-    if(r.fresh){r.fresh=false;C().notices=C().notices.filter(n=>n.rid!==r.id)}
+    r.fresh=false;
     U.ed=null;U.tab='rut';render();scrollTo(0,0);toast('Rutina guardada')},
   edTipo:d=>{U.ed.r.tipo=d.v;render()},
   edGrp:d=>{const g=U.ed.r.days[+d.d].groups,i=g.indexOf(d.g);if(i<0)g.push(d.g);else g.splice(i,1);g.sort((a,b)=>GROUPS.indexOf(a)-GROUPS.indexOf(b));render()},
@@ -904,25 +937,34 @@ const A={
   authGoogle:async()=>{authBusy(true);try{await KFB.google()}catch(x){authErr(KFB.msg(x))}},
   resetOpen:()=>openSheet(`<h2>¿Reiniciar la demo?</h2><p class="mut">Vuelve todo a los datos de ejemplo del principio.</p><div class="row2"><button class="btn danger" data-act="resetDo">Reiniciar</button><button class="btn sec" data-act="closeSheet">Cancelar</button></div>`),
   resetDo:()=>{seed();Object.assign(U,{tab:'hoy',wk:false,ed:null,fin:null,day:null,q:'',g:''});closeSheet();render();toast('Demo reiniciada')},
-  ntOk:d=>{C().notices.splice(+d.k,1);render()},
-  ntSee:d=>{C().notices.splice(+d.k,1);U.tab='rut';render();scrollTo(0,0)},
+  ntLink:()=>{C().seenLink=U.link.at;save();render()},
+  ntSee:d=>{const r=rutById(d.id);if(r){r.fresh=false;save()}U.tab='rut';render();scrollTo(0,0)},
+  ntLater:d=>{const r=rutById(d.id);if(r){r.fresh=false;save()}render()},
+  trSeen:()=>{C().seenTr=U.treq.status+U.treq.at;save();if(U.treq.status==='approved')U.tab='alu';render();scrollTo(0,0)},
+  admGo:()=>{U.tab='per';render();setTimeout(()=>{const e=$('#adm');if(e)e.scrollIntoView()},30)},
   codeCopy:()=>copyText(C().code),
-  codeNew:()=>openSheet(`<h2>¿Cambiar tu código?</h2><p class="mut">El código actual deja de servir. ${C().trainer?'Tu entrenador sigue vinculado; solo nadie más puede usar el código viejo.':'Si se lo pasaste a alguien, ya no lo va a poder usar.'}</p><div style="margin-top:14px"><button class="btn" data-act="codeNewDo">Cambiar código</button></div>`),
-  codeNewDo:()=>{C().code=newCode();closeSheet();render();toast('Código nuevo: '+C().code)},
-  demoTrLink:()=>{const c=C();c.trainer=DEMO_TR;c.share=false;c.notices=c.notices.filter(n=>n.type!=='link');c.notices.unshift({type:'link',name:DEMO_TR});U.tab='hoy';render();scrollTo(0,0);toast('En la versión final también te llega un mail')},
-  demoTrRut:()=>{const c=C();if(!c.trainer)return;const r={id:uid(),name:'Fuerza 3 días',tipo:'Gimnasio',start:ymd(nextMonday()),adapt:false,info:'',active:false,by:c.trainer,fresh:true,used:false,sent:ymd(new Date()),
-    days:[{id:uid(),groups:['Pecho','Tríceps'],items:['Press plano con barra','Press inclinado en máquina','Fondos en máquina','Extensión en polea']},{id:uid(),groups:['Espalda','Bíceps'],items:['Jalón al pecho','Remo en máquina con pecho apoyado','Remo en polea baja','Curl con barra']},{id:uid(),groups:['Cuádriceps','Femorales'],items:['Sentadilla hack (de espalda a la máquina)','Prensa de piernas','Extensión de cuádriceps (sillón)','Curl femoral acostado (camilla)']}].map(d=>({...d,items:d.items.map(n=>{const e=S.lib.find(x=>x.name===n)||S.lib.find(x=>norm(x.name).startsWith(norm(n)));return{iid:uid(),exId:e?e.id:slug(n),aprox:'',sets:3,reps:'8–12',rest:0,ss:false}})}))};
-    S.routines.push(r);c.notices.unshift({type:'rut',name:c.trainer,rname:r.name,rid:r.id});U.tab='hoy';render();scrollTo(0,0);toast('En la versión final también te llega un mail')},
-  trUnlinkAsk:()=>openSheet(`<h2>¿Desvincular a ${esc(C().trainer||'')}?</h2><p class="mut">Deja de ser tu entrenador: no te puede mandar más rutinas ni ver tu progreso. Las rutinas que ya te armó se te quedan.</p><div style="margin-top:14px"><button class="btn" data-act="trUnlink">Desvincular</button></div>`),
-  trUnlink:()=>{const c=C();c.trainer=null;c.share=false;c.notices=c.notices.filter(n=>n.type!=='link');closeSheet();render();toast('Listo, ya no tenés entrenador')},
-  stuAddOpen:()=>openSheet(`<h2>Agregar alumno</h2><p class="sm mut">Pedile el código que figura en su perfil.</p><input id="stu-code" placeholder="KZ-0000" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.08em;font-weight:700"><div style="margin-top:12px"><button class="btn" data-act="stuAdd">Agregar</button></div><p class="sm mut">Demo: escribí cualquier código de 4 letras o números, por ejemplo KZ-AB12.</p>`),
-  stuAdd:()=>{const v=($('#stu-code').value||'').toUpperCase().replace(/\s/g,'');const m=v.match(/^(KZ-?)?([A-Z0-9]{4})$/);if(!m)return toast('El código tiene este formato: KZ-AB12');const code='KZ-'+m[2];const c=C();if(c.students.some(s=>s.code===code))return toast('Ese alumno ya está en tu lista');
-    const names=['Sofía Martínez','Nicolás Pereyra','Valentina López','Facundo Díaz','Camila Romero'];const name=names.find(n=>!c.students.some(s=>s.name===n))||'Alumno '+(c.students.length+1);
-    c.students.push({id:uid(),name,code,share:false,routines:[],log:[],changes:[]});closeSheet();render();toast(fname(name)+' es tu alumno. A él le llega un aviso y un mail')},
-  stuRut:d=>{U.ed={isNew:true,stu:+d.k,activate:false,r:{id:uid(),name:'',tipo:'Gimnasio',start:ymd(nextMonday()),adapt:false,info:'',active:false,days:[{id:uid(),groups:[],items:[]}]}};render();scrollTo(0,0)},
-  stuOpen:d=>stuSheet(+d.k),
-  stuDelAsk:d=>openSheet(`<h2>¿Dejar de ser entrenador de ${esc(fname(C().students[+d.k].name))}?</h2><p class="mut">Sale de tu lista. Las rutinas que le armaste se le quedan.</p><div style="margin-top:14px"><button class="btn" data-act="stuDel" data-k="${d.k}">Confirmar</button></div>`),
-  stuDel:d=>{C().students.splice(+d.k,1);closeSheet();render()},
+  codeNew:()=>openSheet(`<h2>¿Cambiar tu código?</h2><p class="mut">El código actual deja de servir. ${U.link?'Tu entrenador sigue vinculado; solo nadie más puede usar el código viejo.':'Si se lo pasaste a alguien, ya no lo va a poder usar.'}</p><div style="margin-top:14px"><button class="btn" data-act="codeNewDo">Cambiar código</button></div>`),
+  codeNewDo:async()=>{if(!navigator.onLine)return toast('Necesitás conexión para cambiar el código');const old=C().code;closeSheet();const ok=await claimCode();if(!ok)return toast('No se pudo cambiar. Probá de nuevo.');if(old)KFB.dropCode(old).catch(()=>{});render();toast('Código nuevo: '+C().code)},
+  trUnlinkAsk:()=>{if(!U.link)return;openSheet(`<h2>¿Desvincular a ${esc(U.link.trainerName)}?</h2><p class="mut">Deja de ser tu entrenador: no te puede mandar más rutinas ni ver tu progreso. Las rutinas que ya te armó se te quedan.</p><div style="margin-top:14px"><button class="btn" data-act="trUnlink">Desvincular</button></div>`)},
+  trUnlink:()=>{KFB.delLink(UID).catch(()=>toast('No se pudo desvincular. Probá de nuevo.'));C().seenLink=0;save();closeSheet();render();toast('Listo, ya no tenés entrenador')},
+  trReqAsk:()=>openSheet(`<h2>Pedir cuenta de entrenador</h2><p class="mut">Se manda un pedido con tu nombre (${esc(myName())}) y tu mail. Cuando lo aprueben te aparece la pestaña Alumnos.</p><div style="margin-top:14px"><button class="btn" data-act="trReq">Mandar el pedido</button></div>`),
+  trReq:()=>{if(!U.user.email)return toast('Tu cuenta no tiene mail');KFB.requestTrainer(UID,myName(),U.user.email).catch(e=>{console.warn(e);toast('No se pudo mandar el pedido. Probá de nuevo.')});C().seenTr='';save();closeSheet();toast('Pedido enviado')},
+  trDropAsk:()=>{const T=U.treq;if(!T)return;const ap=T.status==='approved';openSheet(`<h2>${ap?'¿Dejar de ser entrenador?':T.status==='pending'?'¿Cancelar el pedido?':'¿Borrar el pedido rechazado?'}</h2><p class="mut">${ap?'Se va la pestaña Alumnos y tus alumnos quedan desvinculados. Las rutinas que les armaste se les quedan. Si querés volver, tenés que pedirlo de nuevo.':T.status==='pending'?'Podés volver a pedirlo cuando quieras.':'Después podés mandar un pedido nuevo.'}</p><div style="margin-top:14px"><button class="btn" data-act="trDrop">Confirmar</button></div>`)},
+  trDrop:async()=>{const ap=isTr();closeSheet();try{if(ap)await Promise.all((U.studs||[]).map(x=>KFB.delLink(x.sid).catch(()=>{})));await KFB.dropTrainer(UID);toast('Listo')}catch(e){toast('No se pudo. Probá de nuevo.')}},
+  admSet:d=>{KFB.setTrainerStatus(d.u,d.v).then(()=>toast(d.v==='approved'?'Aprobado':'Rechazado')).catch(()=>toast('No se pudo. Probá de nuevo.'))},
+  admDelAsk:d=>{const x=(U.reqs||[]).find(z=>z.uid===d.u);openSheet(`<h2>¿Quitarle la cuenta de entrenador a ${esc(x?x.name:'')}?</h2><p class="mut">Deja de poder armar rutinas y agregar alumnos. Si la quiere de nuevo, la tiene que pedir otra vez.</p><div style="margin-top:14px"><button class="btn" data-act="admDel" data-u="${d.u}">Quitar</button></div>`)},
+  admDel:d=>{KFB.dropTrainer(d.u).catch(()=>toast('No se pudo. Probá de nuevo.'));closeSheet()},
+  stuAddOpen:()=>openSheet(`<h2>Agregar alumno</h2><p class="sm mut">Pedile el código que figura en su perfil.</p><input id="stu-code" placeholder="GR-AB12CD" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;letter-spacing:.08em;font-weight:700"><div style="margin-top:12px"><button class="btn" data-act="stuAdd">Agregar</button></div>`),
+  stuAdd:async(d,b)=>{const v=($('#stu-code').value||'').toUpperCase().replace(/[\s-]/g,'');const m=v.match(/^(GR)?([A-Z0-9]{6})$/);if(!m)return toast('El código tiene este formato: GR-AB12CD');const code='GR-'+m[2];
+    if(!navigator.onLine)return toast('Necesitás conexión para agregar un alumno');if(code===C().code)return toast('Ese es tu propio código');
+    b.disabled=true;try{const x=await KFB.getCode(code);if(!x){b.disabled=false;return toast('No encontramos ese código. Revisá que esté bien escrito.')}
+      if(x.uid===UID){b.disabled=false;return toast('Ese es tu propio código')}if((U.studs||[]).some(s=>s.sid===x.uid)){b.disabled=false;return toast('Ya está en tu lista')}
+      await KFB.createLink(x.uid,{trainer:UID,trainerName:myName(),studentName:x.name,code});closeSheet();toast(fname(x.name)+' ya es tu alumno')}
+    catch(e){console.warn(e);b.disabled=false;toast(e&&e.code==='permission-denied'?'Esa persona ya tiene otro entrenador. Primero lo tiene que desvincular desde su perfil.':'No se pudo agregar. Probá de nuevo.')}},
+  stuRut:d=>{U.ed={isNew:true,stu:d.s,activate:false,r:{id:uid(),name:'',tipo:'Gimnasio',start:ymd(nextMonday()),adapt:false,info:'',active:false,days:[{id:uid(),groups:[],items:[]}]}};render();scrollTo(0,0)},
+  stuOpen:d=>stuSheet(d.s),
+  stuDelAsk:d=>openSheet(`<h2>¿Dejar de ser entrenador de ${esc(fname(stuName(d.s)))}?</h2><p class="mut">Sale de tu lista. Las rutinas que le armaste se le quedan.</p><div style="margin-top:14px"><button class="btn" data-act="stuDel" data-s="${d.s}">Confirmar</button></div>`),
+  stuDel:d=>{KFB.delLink(d.s).catch(()=>toast('No se pudo. Probá de nuevo.'));closeSheet()},
   closeSheet:()=>closeSheet()
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=A[b.dataset.act];if(f){e.preventDefault();f(b.dataset,b)}});
@@ -937,7 +979,7 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.pall!=null){U.pick.all=t.checked;refreshPick()}
   else if(d.sdf){const st=U.sd.ex[+d.e].sets[+d.s];if(d.sdf==='kg')st.kg=inW(t.value);else st.reps=parseInt(t.value)||0}
   else if(d.pf){S.profile[d.pf]=t.checked;render()}
-  else if(d.kf){C()[d.kf]=t.checked;if(d.kf==='isTrainer'&&t.checked)toast('Listo: tenés la pestaña Alumnos');render()}
+  else if(d.kf==='share'){if(U.link){U.link.share=t.checked;KFB.setShare(UID,t.checked).catch(()=>toast('No se pudo cambiar. Revisá la conexión.'))}}
   else if(d.sdc){U.sd.ex[+d.e].cardio[d.sdc]=t.value.trim()}
 });
 document.addEventListener('change',async e=>{const t=e.target;if(t.dataset.pf||t.dataset.kf||t.dataset.if==='rest'||t.dataset.if==='ss'||t.dataset.ef==='adapt'||t.dataset.ef==='activate'||t.dataset.pall!=null)t.dispatchEvent(new Event('input',{bubbles:true}));
