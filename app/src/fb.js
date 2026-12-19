@@ -1,4 +1,4 @@
-// Firebase layer for Kaizen: login and cloud data with offline cache.
+// Firebase layer for Gradus: login and cloud data with offline cache.
 import { initializeApp } from 'firebase/app';
 import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,

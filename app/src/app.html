@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Kaizen</title>
-<meta name="description" content="Kaizen: anotá tus entrenamientos y seguí tu progreso. Un poco mejor cada semana.">
+<title>Gradus</title>
+<meta name="description" content="Gradus: anotá tus entrenamientos y seguí tu progreso. Un poco mejor cada semana.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Kaizen">
+<meta name="apple-mobile-web-app-title" content="Gradus">
 <meta name="theme-color" content="#0F0E0D">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
@@ -236,7 +236,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:p
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="enso" viewBox="0 0 100 100" fill="currentColor"><!--ENSO--></symbol></defs></svg>
-<main id="app"><p class="mut">Cargando Kaizen…</p></main>
+<main id="app"><p class="mut">Cargando Gradus…</p></main>
 <nav id="tabs" aria-label="Secciones"></nav>
 <div id="sheet"></div>
 <div id="toast"></div>
@@ -353,7 +353,7 @@ const GLOGO='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d=
 function authErr(m){U.aerr=m;authBusy(false);render()}
 function authBusy(b){U.abusy=b;document.querySelectorAll('.auth .btn').forEach(x=>x.disabled=b)}
 function vAuth(){const m=U.am||'login',e=esc(U.amail||'');
-  let h=`<div class="auth"><svg class="welogo" viewBox="0 0 100 100" aria-hidden="true"><use href="#enso"/></svg><div class="welw">KAIZEN</div><div class="slogan">Un poco mejor cada semana</div>`;
+  let h=`<div class="auth"><svg class="welogo" viewBox="0 0 100 100" aria-hidden="true"><use href="#enso"/></svg><div class="welw">GRADUS</div><div class="slogan">Un poco mejor cada semana</div>`;
   if(m==='reset')h+=`<h1>Recuperar contraseña</h1><p class="mut sm">Te mandamos un mail con un link para elegir una contraseña nueva.</p><label class="fl" for="a-mail">Mail</label><input id="a-mail" type="email" autocomplete="email" inputmode="email" value="${e}"><button class="btn" data-act="authReset">Mandarme el mail</button><button class="link" data-act="authMode" data-v="login">Volver</button>`;
   else{const reg=m==='reg';
     h+=`<h1>${reg?'Crear cuenta':'Entrar'}</h1>${reg?`<label class="fl" for="a-name">Nombre</label><input id="a-name" autocomplete="name" value="${esc(U.aname||'')}">`:''}
@@ -365,7 +365,7 @@ function vAuth(){const m=U.am||'login',e=esc(U.amail||'');
     <button class="link" data-act="authMode" data-v="${reg?'login':'reg'}">${reg?'Ya tengo cuenta: entrar':'No tengo cuenta: crear una'}</button>`}
   if(U.aerr)h+=`<div class="notice" role="alert" style="margin-top:16px">${esc(U.aerr)}</div>`;
   return h+'</div>'}
-function vLoading(){return `<div class="auth"><svg class="welogo" viewBox="0 0 100 100" aria-hidden="true"><use href="#enso"/></svg><div class="welw">KAIZEN</div><p class="mut" style="text-align:center">${esc(U.lerr||'Cargando tus datos…')}</p>${U.lerr?'<button class="btn sec" data-act="logout">Salir</button>':''}</div>`}
+function vLoading(){return `<div class="auth"><svg class="welogo" viewBox="0 0 100 100" aria-hidden="true"><use href="#enso"/></svg><div class="welw">GRADUS</div><p class="mut" style="text-align:center">${esc(U.lerr||'Cargando tus datos…')}</p>${U.lerr?'<button class="btn sec" data-act="logout">Salir</button>':''}</div>`}
 
 /* ---------- seed ---------- */
 function seed(){
@@ -470,8 +470,8 @@ function prsOf(ses){const out=[];for(const x of ses.ex){const e=exById(x.exId);i
   if(e.t==='c'?(best.kg>b.kg||(best.kg===b.kg&&best.reps>b.reps)):best.kg>b.kg)out.push({name:e.name,now:e.t==='c'&&!best.kg?best.reps+' reps':dispW(best.kg)+' '+UN()+' × '+best.reps,before:e.t==='c'&&!b.kg?b.reps+' reps':dispW(b.kg)+' '+UN()})}return out}
 
 /* ---------- views ---------- */
-const BRAND='<div class="brand"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#enso"/></svg><span>KAIZEN</span></div>';
-const BRAND_S='<div class="brand"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#enso"/></svg><div><span>KAIZEN</span><div class="slogan">Un poco mejor cada semana</div></div></div>';
+const BRAND='<div class="brand"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#enso"/></svg><span>GRADUS</span></div>';
+const BRAND_S='<div class="brand"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#enso"/></svg><div><span>GRADUS</span><div class="slogan">Un poco mejor cada semana</div></div></div>';
 const DEMO='';
 const COACH=false;
 const CK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -683,7 +683,7 @@ const WEL=[['','Anotá tus entrenamientos en segundos y mirá cómo vas progresa
  ['Tu progreso','Calendario, récords y cómo te sentiste en cada entrenamiento.']];
 function vWelcome(){const k=U.wstep||0,[ti,tx]=WEL[k],last=k===WEL.length-1;
   return `<div class="wel"><div class="welt"><button class="link" data-act="welSkip" style="color:var(--mut)">${last?'':'Saltar'}</button></div>
-  <div class="welc">${k===0?`<svg class="welogo" viewBox="0 0 100 100" aria-hidden="true"><use href="#enso"/></svg><div class="welw">KAIZEN</div><div class="slogan big">Un poco mejor cada semana</div>`:`<svg class="welogo sm" viewBox="0 0 100 100" aria-hidden="true"><use href="#enso"/></svg><h1>${ti}</h1>`}<p class="welp">${tx}</p></div>
+  <div class="welc">${k===0?`<svg class="welogo" viewBox="0 0 100 100" aria-hidden="true"><use href="#enso"/></svg><div class="welw">GRADUS</div><div class="slogan big">Un poco mejor cada semana</div>`:`<svg class="welogo sm" viewBox="0 0 100 100" aria-hidden="true"><use href="#enso"/></svg><h1>${ti}</h1>`}<p class="welp">${tx}</p></div>
   <div class="weld">${WEL.map((_,j)=>`<i class="${j===k?'on':''}"></i>`).join('')}</div>
   <button class="btn" data-act="welNext">${last?'Empezar':'Siguiente'}</button></div>`}
 const tabsNow=()=>COACH&&C().isTrainer?[...TABS.slice(0,3),['alu','Alumnos','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2 .6 3.2 2.2 3.8 5"/></svg>'],TABS[3]]:TABS;
@@ -753,7 +753,7 @@ function sdSheet(){const s=U.sd,r=rutById(s.rid);
 
 /* ---------- import / export ---------- */
 const TMAP={'peso':'p','peso corporal':'c','tiempo':'t','cardio':'k'};const TREV={p:'peso',c:'peso corporal',t:'tiempo',k:'cardio'};
-function toJSON(r){return JSON.stringify({kaizen:1,nombre:r.name,tipo:r.tipo,adaptacion:r.adapt,indicaciones:r.info||'',dias:r.days.map(d=>({grupos:d.groups,ejercicios:d.items.map(it=>{const e=exById(it.exId);return{nombre:e.name,grupo:e.group,tipo:TREV[e.t],aprox:+it.aprox||0,series:+it.sets||1,reps:it.reps,descanso:+it.rest||0,superserie:!!it.ss,nota:S.notes[e.id]||''}})}))},null,1)}
+function toJSON(r){return JSON.stringify({gradus:1,nombre:r.name,tipo:r.tipo,adaptacion:r.adapt,indicaciones:r.info||'',dias:r.days.map(d=>({grupos:d.groups,ejercicios:d.items.map(it=>{const e=exById(it.exId);return{nombre:e.name,grupo:e.group,tipo:TREV[e.t],aprox:+it.aprox||0,series:+it.sets||1,reps:it.reps,descanso:+it.rest||0,superserie:!!it.ss,nota:S.notes[e.id]||''}})}))},null,1)}
 function parseImport(txt){const a=txt.indexOf('{'),b=txt.lastIndexOf('}');if(a<0||b<a)throw new Error('x');const o=JSON.parse(txt.slice(a,b+1));if(!Array.isArray(o.dias)||!o.dias.length)throw new Error('x');return o}
 const KW=[['Bíceps',/curl(?!.*femoral)/],['Femorales',/femoral|rumano|nordico/],['Pecho',/press (plano|inclinado|declinado|de pecho)|pecho|apertura|peck|cruce|flexion/],['Espalda',/remo|jalon|dominada|pullover|peso muerto/],['Hombros',/militar|lateral|pajaro|face pull|hombro|arnold|frontal/],['Tríceps',/tricep|frances|extension|fondo/],['Cuádriceps',/sentadilla|prensa|zancada|cuadricep|estocada/],['Glúteos',/glute|hip thrust|abduccion/],['Gemelos',/talon|gemelo/],['Abdomen',/plancha|crunch|abdom|pallof|oblicuo/],['Cardio',/cinta|bici|eliptico|interval|correr|caminata|cardio|remo ergo/],['Movilidad',/movilidad|estiramiento|calma/]];
 const guessGroup=n=>{n=norm(n);for(const[g,re]of KW)if(re.test(n))return g;return 'Otros'};
@@ -789,9 +789,9 @@ function impPreview(o){U.imp=o;openSheet(`<h2>Vista previa</h2><div class="dgr" 
   <div class="row2"><button class="btn" data-act="impDo" data-v="1">Importar y usar</button><button class="btn sec" data-act="impDo" data-v="0">Solo guardar</button></div>`)}
 const CLAUDE_TXT=`Quiero que me armes una rutina de entrenamiento. Mi pedido: [contá acá cuántos días entrenás, tu nivel, cuánto tiempo tenés por día y cualquier molestia o lesión].
 
-Además de tu explicación, al final de tu respuesta devolveme la rutina en este formato JSON exacto, para importarla en la app Kaizen:
+Además de tu explicación, al final de tu respuesta devolveme la rutina en este formato JSON exacto, para importarla en la app Gradus:
 
-{"kaizen":1,"nombre":"Nombre de la rutina","tipo":"Gimnasio","adaptacion":false,"indicaciones":"texto corto o vacío",
+{"gradus":1,"nombre":"Nombre de la rutina","tipo":"Gimnasio","adaptacion":false,"indicaciones":"texto corto o vacío",
  "dias":[{"grupos":["Pecho","Tríceps"],"ejercicios":[
   {"nombre":"Press plano con barra","grupo":"Pecho","tipo":"peso","aprox":2,"series":4,"reps":"8–10","descanso":120,"superserie":false,"nota":""}
  ]}]}
@@ -894,7 +894,7 @@ const A={
   bwAdd:()=>{const v=inW($('#bw-in').value);if(v===''||v<=0)return toast('Escribí tu peso');const t=ymd(new Date());S.profile.bw=S.profile.bw.filter(x=>x.date!==t);S.profile.bw.push({date:t,kg:v});render();toast('Peso anotado')},
   unit:d=>{S.profile.unit=d.v;render()},
   theme:d=>{S.profile.theme=d.v;render()},
-  export:async()=>{toast('Preparando el archivo…');try{await loadXLSX();const buf=buildBook();const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='kaizen-mis-datos.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Archivo descargado')}catch(e){toast('No se pudo armar el archivo. Revisá la conexión')}},
+  export:async()=>{toast('Preparando el archivo…');try{await loadXLSX();const buf=buildBook();const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='gradus-mis-datos.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Archivo descargado')}catch(e){toast('No se pudo armar el archivo. Revisá la conexión')}},
   logoutAsk:()=>openSheet(`<h2>¿Cerrar sesión?</h2><p class="mut">Tus datos quedan guardados en tu cuenta. Para volver a entrar vas a necesitar conexión.</p><div class="row2"><button class="btn" data-act="logout">Cerrar sesión</button><button class="btn sec" data-act="closeSheet">Cancelar</button></div>`),
   logout:()=>{closeSheet();flush();KFB.logout()},
   authMode:d=>{U.am=d.v;U.aerr='';render()},

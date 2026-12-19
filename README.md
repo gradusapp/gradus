@@ -1,4 +1,4 @@
-# Kaizen
+# Gradus
 
 Un poco mejor cada semana. App para anotar entrenamientos de gimnasio y seguir el progreso.
 
