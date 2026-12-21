@@ -239,6 +239,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:p
 .mbf{position:relative;display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:4px}.mbt{position:absolute;top:0;transform:translateX(-50%);color:var(--be);font-weight:700}
 .pg{padding:10px 0;border-bottom:1px solid var(--line)}.pg:last-child{border-bottom:0}.pg div{font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
 .big.sm2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 4px;font-size:14px}.big.sm2 .stat{background:var(--card2)}
+.pgb{display:flex;width:100%;justify-content:space-between;align-items:center;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;text-align:left;padding:10px 0}.pgb div{font-weight:700;margin-top:2px}
 </style>
 </head>
 <body>
@@ -735,9 +736,11 @@ function sumHtml(ym){const o=monthSum(ym),cur=ymOf(new Date());
   const vol=isLb()?o.vol*LB:o.vol;
   h+=`<div class="big sm2"><div class="stat"><b>${o.n}</b><span>entrenamiento${o.n===1?'':'s'}</span></div><div class="stat"><b>${o.weeks}</b><span>semana${o.weeks===1?'':'s'} con entrenamiento</span></div>${o.min?`<div class="stat"><b>${o.min>=60?Math.floor(o.min/60)+' h '+(o.min%60?pad(o.min%60):''):o.min+' min'}</b><span>entrenando</span></div>`:''}${vol?`<div class="stat"><b>${Math.round(vol).toLocaleString('es-AR')}</b><span>${UN()} levantados (peso × reps)</span></div>`:''}${o.cardio?`<div class="stat"><b>${o.cardio}</b><span>minutos de cardio</span></div>`:''}</div>`;
   h+=`<h3>Récords nuevos</h3>${o.prs.length?o.prs.map(x=>`<div class="pr"><span>${esc(x.e.name)}</span><b>${wTxt(x.best,x.useReps)}</b></div>`).join(''):'<p class="sm mut">Ninguno este mes.</p>'}`;
-  h+=`<h3>Ejercicio por ejercicio</h3><p class="sm mut" style="margin-top:0">Mejor serie del primer y del último entrenamiento del mes.</p>${o.prog.map(x=>`<div class="pg">${esc(x.e.name)} <small class="mut">· ${x.n} ${x.n===1?'vez':'veces'}</small><div>${x.n>1?wTxt(x.first,x.useReps)+' → '+wTxt(x.last,x.useReps):wTxt(x.first,x.useReps)}</div></div>`).join('')}`;
+  if(o.prog.length)h+=`<button class="btn sec" style="margin-top:14px" data-act="sumEx" data-v="${ym}">Ver ejercicio por ejercicio (${o.prog.length})</button>`;
   const f=o.feel,tt=f.b+f.r+f.m;if(tt)h+=`<h3>Cómo te sentiste</h3><div class="bar">${['b','r','m'].map(v=>f[v]?`<span class="${v}" style="width:${f[v]/tt*100}%"></span>`:'').join('')}</div><div class="sm">${f.b} bueno${f.b!==1?'s':''} · ${f.r} regular${f.r!==1?'es':''} · ${f.m} malo${f.m!==1?'s':''}</div>`;
   return h+'</div>'}
+function sumExSheet(ym){const o=monthSum(ym);U.exBack=ym;
+  openSheet(`<h2>Ejercicio por ejercicio</h2><p class="sm mut" style="margin-top:-4px">${ymName(ym)} · mejor serie del primer y del último entrenamiento del mes. Tocá un ejercicio para ver su ficha.</p>${o.prog.map(x=>`<button class="pg pgb" data-act="exOpen" data-id="${x.e.id}"><span>${esc(x.e.name)} <small class="mut">· ${x.n} ${x.n===1?'vez':'veces'}</small><div>${x.n>1?wTxt(x.first,x.useReps)+' → '+wTxt(x.last,x.useReps):wTxt(x.first,x.useReps)}</div></span><span class="mut">›</span></button>`).join('')}`)}
 function vPer(){
   const r=act(),today=ymd(new Date());const wkN=S.sessions.filter(s=>s.date>=ymd(monday(new Date()))).length;
   let h=BRAND+`<h1>Mi perfil</h1><div class="big"><div class="stat"><b>${streak(r)}</b><span>semana${streak(r)===1?'':'s'} seguida${streak(r)===1?'':'s'} entrenando</span></div><div class="stat"><b>${wkN}</b><span>entrenamiento${wkN===1?'':'s'} esta semana</span></div></div>`;
@@ -856,14 +859,20 @@ function progSvg(id){const e=exById(id),pts=progPts(id);if(pts.length<2)return '
   return `<h3>Progreso</h3><svg viewBox="0 0 300 96" class="prg" role="img" aria-label="Progreso de ${esc(e.name)}"><polyline points="${pl}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>${vs.map((v,k)=>`<circle cx="${X(k).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="3" fill="currentColor"/>`).join('')}</svg>
   <div class="prgl"><span>${esc(dmy(pts[0].d))} · ${esc(lab(vs[0]))}</span><span>${esc(dmy(pts[pts.length-1].d))} · ${esc(lab(vs[vs.length-1]))}</span></div>
   <p class="sm mut">${e.t==='p'?'Mejor peso de cada entrenamiento.':e.t==='k'?'Minutos de cada entrenamiento.':e.t==='t'?'Mejor tiempo de cada entrenamiento.':'Mejor marca de cada entrenamiento.'}</p>`}
-function exSheet(id){const e=exById(id);const hist=[];for(let i=S.sessions.length-1;i>=0&&hist.length<8;i--){const s=S.sessions[i];const x=s.ex.find(z=>z.exId===id);if(x)hist.push({s,x})}const b=bestOf(id);
-  openSheet(`<div class="exg">${esc(e.group)}${e.equip?' · '+esc(e.equip):''} · ${TT[e.t]}</div><h2>${esc(e.name)}</h2>
+function exSheet(id){const e=exById(id);const hist=[];const lim=U.exAllH?1e9:8;let tot=0,vol=0;const byR={};
+  for(const s of S.sessions)for(const x of s.ex)if(x.exId===id){tot++;for(const st of x.sets||[]){const k=+st.kg||0,r=+st.reps||0;vol+=k*r;if(e.t==='p'&&r>0&&k>0&&(!byR[r]||k>byR[r].kg))byR[r]={kg:k,date:s.date}}}
+  const rr=Object.keys(byR).map(Number).sort((a,b)=>a-b);
+  for(let i=S.sessions.length-1;i>=0&&hist.length<lim;i--){const s=S.sessions[i];const x=s.ex.find(z=>z.exId===id);if(x)hist.push({s,x})}const b=bestOf(id);
+  openSheet(`${U.exBack?`<button class="link" data-act="exBack" style="margin-bottom:6px">‹ Volver a ejercicio por ejercicio</button>`:''}<div class="exg">${esc(e.group)}${e.equip?' · '+esc(e.equip):''} · ${TT[e.t]}</div><h2>${esc(e.name)}</h2>
   <a class="link" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.name+' técnica')}" target="_blank" rel="noopener">Ver cómo se hace (YouTube) ↗</a>
   <label class="fl" for="ex-note">Nota fija</label><textarea id="ex-note" placeholder="Ej.: asiento en 3, agarre neutro">${esc(S.notes[id]||'')}</textarea>
   <div style="margin-top:10px"><button class="btn sec small" style="width:100%" data-act="noteSave" data-id="${id}">Guardar nota</button></div>
   ${b&&e.t==='p'&&b.kg?`<h3>Mejor marca</h3><div class="dgr" style="margin:0">${dispW(b.kg)} ${UN()} × ${b.reps}</div><div class="sm mut">${esc(dlong(b.date))}</div>`:''}
+  ${tot?`<div class="big sm2"><div class="stat"><b>${tot}</b><span>${tot===1?'vez':'veces'} que lo hiciste</span></div>${vol&&(e.t==='p'||e.t==='c')?`<div class="stat"><b>${Math.round(isLb()?vol*LB:vol).toLocaleString('es-AR')}</b><span>${UN()} movidos en total (peso × reps)</span></div>`:''}</div>`:''}
   ${progSvg(id)}
+  ${rr.length?`<h3>Récords por repeticiones</h3><p class="sm mut" style="margin-top:0">Tu mejor peso para cada cantidad de repeticiones.</p>${rr.map(r=>`<div class="pr"><span>${r} ${r===1?'rep':'reps'}</span><b>${dispW(byR[r].kg)} ${UN()} <small class="mut" style="font-weight:400">· ${dmy(byR[r].date)}</small></b></div>`).join('')}`:''}
   <h3>Historial</h3>${hist.length?hist.map(({s,x})=>`<div class="hl-row"><span class="dot ${s.rating||'n'}"></span> <span class="mut">${esc(dlong(s.date))} · Sem ${s.week}</span><br><b>${esc(e.t==='k'?cardioTxt(x.cardio):setsTxt(e,x.sets))}</b></div>`).join(''):'<p class="mut sm">Todavía no lo hiciste.</p>'}
+  ${!U.exAllH&&tot>8?`<button class="btn sec small" style="width:100%;margin-top:8px" data-act="exAll" data-id="${id}">Ver todo el historial (${tot})</button>`:''}
   ${e.custom?`<div style="margin-top:16px"><button class="btn danger" data-act="exDel" data-id="${id}">Eliminar ejercicio</button></div>`:''}`)}
 function sdSheet(){const s=U.sd,r=rutById(s.rid);
   openSheet(`<div class="mut sm">${esc(dlong(s.date))} · Semana ${s.week}${s.dur?' · '+fmtMin(s.dur):''}</div><h2>${esc(dayTitle(r,s.did))}</h2>
@@ -985,6 +994,9 @@ const A={
     U.ed=null;U.tab='rut';render();scrollTo(0,0);toast('Rutina guardada')},
   rutDelAsk:d=>{const r=d&&d.id?rutById(d.id):U.ed.r;if(!r)return;if(S.live&&S.live.rid===r.id)return toast('Primero terminá el entrenamiento en curso');openSheet(`<h2>¿Eliminar "${esc(r.name||'esta rutina')}"?</h2><p class="mut">La rutina se borra. Los entrenamientos que ya hiciste con ella quedan guardados en tu calendario y tus récords.</p><div style="margin-top:14px"><button class="btn danger" data-act="rutDel" data-id="${r.id}">Eliminar</button><button class="btn sec" style="margin-top:8px" data-act="closeSheet">Cancelar</button></div>`)},
   rutDel:d=>{const id=d.id;S.routines=S.routines.filter(x=>x.id!==id);U.ed=null;U.tab='rut';closeSheet();render();scrollTo(0,0);toast('Rutina eliminada')},
+  sumEx:d=>sumExSheet(d.v),
+  exBack:()=>sumExSheet(U.exBack),
+  exAll:d=>{U.exAllH=true;exSheet(d.id)},
   sumGo:()=>{U.sumM=ymOf(new Date());U.tab='per';render();setTimeout(()=>{const e=$('#sum');if(e)e.scrollIntoView()},30)},
   sumM:d=>{const cur=ymOf(new Date());let v=ymAdd(U.sumM||cur,+d.v);if(v>cur)v=cur;U.sumM=v;render();const e=$('#sum');if(e)e.scrollIntoView()},
   sumSee:d=>{S.profile.sumSeen=d.v;U.sumM=d.v;U.tab='per';render();setTimeout(()=>{const e=$('#sum');if(e)e.scrollIntoView()},30)},
@@ -1008,7 +1020,7 @@ const A={
     else{U.swapTo=e.id;openSheet(`<h2>Cambiar a ${esc(e.name)}</h2><label class="fl" for="sw-m">¿Por qué lo cambiás? (opcional)</label><input id="sw-m" placeholder="Ej.: me molesta el hombro"><p class="sm mut">El historial del ejercicio anterior queda guardado.</p><div style="margin-top:14px"><button class="btn" data-act="swapDo" data-d="${P.d}" data-i="${P.i}">Cambiar</button></div>`)}},
   swapDo:d=>{const it=U.ed.r.days[+d.d].items[+d.i];(it.hist=it.hist||[]).push({exId:it.exId,date:ymd(new Date()),motivo:$('#sw-m').value.trim()});it.exId=U.swapTo;const e=exById(it.exId);if(e.t==='k'){it.aprox=0;it.sets=1}closeSheet();render();toast('Ejercicio cambiado')},
   libG:d=>{U.g=d.g;render()},
-  exOpen:d=>exSheet(d.id),
+  exOpen:d=>{if(!$('#sheet').innerHTML)U.exBack=null;U.exAllH=false;exSheet(d.id)},
   exNew:()=>{U.pickBack=U.pick;openSheet(exNewHtml());U.pick=U.pickBack},
   exCreate:()=>{const n=$('#nx-name').value.trim();if(!n)return toast('Escribí el nombre');if(S.lib.some(x=>norm(x.name)===norm(n)))return toast('Ya existe un ejercicio con ese nombre');
     const e={id:'u-'+uid(),name:n,group:$('#nx-g').value,equip:$('#nx-e').value,t:$('#nx-t').value,custom:true};S.lib.push(e);toast('Ejercicio creado');
