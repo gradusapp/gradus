@@ -233,6 +233,12 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:p
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--be);color:var(--dark);font-weight:700;padding:10px 18px;border-radius:99px;z-index:60;font-size:14px;max-width:90vw;text-align:center}
 @media (prefers-reduced-motion:no-preference){#sheet .sh{animation:up .2s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}}}
 .rch{display:flex;align-items:center;gap:6px;margin:2px 0 8px;font-size:12px;color:var(--mut);flex-wrap:wrap}.rch span{margin-right:2px}.rch button{border:1px solid var(--line);background:transparent;color:inherit;border-radius:999px;padding:4px 10px;font:inherit;font-size:12px}.rch button.on{background:var(--be);color:var(--bg);border-color:var(--be);font-weight:700}
+.mbar{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 14px;color:inherit;font:inherit}
+.mbh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}.mbh span{color:var(--mut);font-size:13px}
+.mbd{display:grid;gap:2px;height:16px}.mbd i{background:var(--card2);border-radius:3px}.mbd i.on{background:var(--be)}.mbd i.fut{opacity:.45}.mbd i.td{box-shadow:0 0 0 1.5px var(--be) inset}.mbd i.on.td{box-shadow:none}
+.mbf{position:relative;display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:4px}.mbt{position:absolute;top:0;transform:translateX(-50%);color:var(--be);font-weight:700}
+.pg{padding:10px 0;border-bottom:1px solid var(--line)}.pg:last-child{border-bottom:0}.pg div{font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.big.sm2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 4px;font-size:14px}.big.sm2 .stat{background:var(--card2)}
 </style>
 </head>
 <body>
@@ -509,11 +515,12 @@ function sumIt(r,it,wk){const e=exById(it.exId);if(e.t==='k')return it.reps||'';
 function noticesHtml(){if(!COACH||!S)return '';const c=C();let h='';
   if(isAdm()){const n=(U.reqs||[]).filter(x=>x.status==='pending').length;if(n)h+=`<div class="notice cn"><b>${n===1?'Tenés un pedido':'Tenés '+n+' pedidos'} para ser entrenador</b>Lo aprobás o lo rechazás desde tu perfil.<div class="row2"><button class="btn small" data-act="admGo">Ver</button></div></div>`}
   if(U.treq&&U.treq.status!=='pending'&&c.seenTr!==U.treq.status+U.treq.at)h+=U.treq.status==='approved'?`<div class="notice cn"><b>Ya sos entrenador</b>Tenés la pestaña Alumnos: ahí cargás el código de cada alumno y le armás rutinas.<div class="row2"><button class="btn small" data-act="trSeen">Listo</button></div></div>`:`<div class="notice cn"><b>Tu pedido para ser entrenador no fue aprobado</b>Si creés que es un error, hablalo con quien te pasó la app.<div class="row2"><button class="btn small" data-act="trSeen">Listo</button></div></div>`;
+  {const now=new Date(),pm=ymAdd(ymOf(now),-1);if(now.getDate()<=7&&S.profile.sumSeen!==pm&&S.sessions.some(x=>x.date.startsWith(pm)))h+=`<div class="notice cn"><b>Tu resumen de ${MES[+pm.slice(5)-1]} está listo</b>Entrenamientos, récords y cómo te fue en cada ejercicio.<div class="row2"><button class="btn small" data-act="sumSee" data-v="${pm}">Ver</button><button class="btn sec small" data-act="sumDone" data-v="${pm}">Listo</button></div></div>`}
   if(U.link&&U.link.at>(c.seenLink||0))h+=`<div class="notice cn"><b>${esc(U.link.trainerName)} ahora es tu entrenador</b>Cargó tu código, así que te va a poder armar rutinas. Si no lo reconocés, desvinculalo.<div class="row2"><button class="btn small" data-act="ntLink">Listo</button><button class="btn sec small" data-act="trUnlinkAsk">Desvincular</button></div></div>`;
   for(const r of S.routines.filter(x=>x.fresh))h+=`<div class="notice cn"><b>${esc(fname(r.by))} te armó una rutina nueva</b>"${esc(r.name)}". La revisás y elegís desde cuándo usarla.<div class="row2"><button class="btn small" data-act="ntSee" data-id="${r.id}">Ver rutina</button><button class="btn sec small" data-act="ntLater" data-id="${r.id}">Después</button></div></div>`;
   return h}
 function vHoy(){
-  const r=act();let h=BRAND_S+noticesHtml();
+  const r=act();let h=BRAND_S+noticesHtml()+monthBar();
   if(S.live){const lr=rutById(S.live.rid);h+=`<div class="card hl"><div class="mut sm">Entrenamiento en curso${S.live.past?' (cargando uno pasado)':''}</div><div class="dgr">${esc(dayTitle(lr,S.live.did))}</div><button class="btn" data-act="resume">Continuar</button></div>`}
   if(!r)return h+`<h1>Todavía no tenés una rutina</h1><p class="mut">Armala por días eligiendo grupos musculares, o importá una que ya tengas.</p><div class="row2"><button class="btn" data-act="newRut">Armar mi rutina</button><button class="btn sec" data-act="impOpen">Importar</button></div>`+DEMO;
   const wk=weekOf(r),done=doneWeek(r),ni=(U.day!=null&&U.day<r.days.length)?U.day:nextIdx(r),d=r.days[ni];
@@ -660,6 +667,38 @@ function vLib(){
   <div style="margin-top:16px"><button class="btn sec" data-act="exNew">+ Crear un ejercicio</button></div>`+DEMO;
 }
 function streak(r){const need=1;const cnt=ws=>{const a=ymd(ws),b=ymd(addD(ws,7));return S.sessions.filter(s=>s.date>=a&&s.date<b).length};let n=0,ws=monday(new Date());if(cnt(ws)>=need)n++;ws=addD(ws,-7);while(cnt(ws)>=need){n++;ws=addD(ws,-7)}return n}
+/* ---------- barra y resumen del mes ---------- */
+const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
+const ymOf=d=>ymd(d).slice(0,7);
+const ymName=ym=>{const[y,m]=ym.split('-').map(Number);return cap(MES[m-1])+(y!==new Date().getFullYear()?' '+y:'')};
+const ymAdd=(ym,k)=>{const[y,m]=ym.split('-').map(Number);const x=new Date(y,m-1+k,1);return x.getFullYear()+'-'+pad(x.getMonth()+1)};
+function monthBar(){if(S.profile.noMonthBar)return '';const now=new Date(),ym=ymOf(now),[y,m]=ym.split('-').map(Number),nd=new Date(y,m,0).getDate(),td=now.getDate();
+  const days=new Set(S.sessions.filter(x=>x.date.startsWith(ym)).map(x=>+x.date.slice(8,10)));const n=S.sessions.filter(x=>x.date.startsWith(ym)).length;
+  let cells='';for(let d=1;d<=nd;d++)cells+=`<i class="${days.has(d)?'on':''} ${d===td?'td':''} ${d>td?'fut':''}"></i>`;
+  return `<button class="mbar" data-act="sumGo"><div class="mbh"><b>${cap(MES[m-1])}</b><span>${n} entrenamiento${n===1?'':'s'}</span></div><div class="mbd" style="grid-template-columns:repeat(${nd},1fr)">${cells}</div><div class="mbf"><span>1</span><span class="mbt" style="left:${((td-.5)/nd*100).toFixed(1)}%">Hoy</span><span>${nd}</span></div></button>`}
+const topSet=(x,e)=>{let b=null;for(const st of x.sets||[]){const k=+st.kg||0,r=+st.reps||0;if(!b||k>b.kg||(k===b.kg&&r>b.reps))b={kg:k,reps:r}}return b};
+function monthSum(ym){const ss=S.sessions.filter(x=>x.date.startsWith(ym)).sort((a,b)=>a.date<b.date?-1:1);const from=ym+'-01';
+  const o={n:ss.length,weeks:new Set(ss.map(x=>ymd(monday(pd(x.date))))).size,min:Math.round(ss.reduce((a,x)=>a+(+x.dur||0),0)/60),vol:0,cardio:0,feel:{b:0,r:0,m:0},prs:[],prog:[]};
+  const per={};
+  for(const x of ss){if(x.rating)o.feel[x.rating]++;for(const z of x.ex){const e=exById(z.exId);
+    if(e.t==='k'){o.cardio+=+((z.cardio||{}).min)||0;continue}
+    if(e.t==='p'||e.t==='c')for(const st of z.sets)o.vol+=(+st.kg||0)*(+st.reps||0);
+    if(e.t==='t')continue;const t=topSet(z,e);if(!t)continue;(per[z.exId]=per[z.exId]||[]).push({date:x.date,...t})}}
+  for(const id in per){const e=exById(id),L=per[id];let before=null;for(const x of S.sessions)if(x.date<from)for(const z of x.ex)if(z.exId===id){const t=topSet(z,e);if(t&&(!before||t.kg>before.kg||(t.kg===before.kg&&t.reps>before.reps)))before=t}
+    const best=L.reduce((a,b)=>(b.kg>a.kg||(b.kg===a.kg&&b.reps>a.reps))?b:a);const useReps=!best.kg;
+    if(before&&(useReps?best.reps>before.reps&&!before.kg:best.kg>before.kg))o.prs.push({e,best,date:best.date,useReps});
+    o.prog.push({e,first:L[0],last:L[L.length-1],n:L.length,useReps})}
+  o.prs.sort((a,b)=>a.date<b.date?-1:1);o.prog.sort((a,b)=>a.e.name.localeCompare(b.e.name,'es'));return o}
+const wTxt=(t,useReps)=>useReps?t.reps+' reps':dispW(t.kg)+' '+UN()+' × '+t.reps;
+function sumHtml(ym){const o=monthSum(ym),cur=ymOf(new Date());
+  let h=`<h2 id="sum">Resumen del mes</h2><div class="card"><div class="calh"><button class="ib" data-act="sumM" data-v="-1" aria-label="Mes anterior">‹</button><b>${ymName(ym)}</b><button class="ib" data-act="sumM" data-v="1" aria-label="Mes siguiente" ${ym>=cur?'disabled':''}>›</button></div>`;
+  if(!o.n)return h+`<p class="mut">${ym===cur?'Todavía no entrenaste este mes.':'No hay entrenamientos en este mes.'}</p></div>`;
+  const vol=isLb()?o.vol*LB:o.vol;
+  h+=`<div class="big sm2"><div class="stat"><b>${o.n}</b><span>entrenamiento${o.n===1?'':'s'}</span></div><div class="stat"><b>${o.weeks}</b><span>semana${o.weeks===1?'':'s'} con entrenamiento</span></div>${o.min?`<div class="stat"><b>${o.min>=60?Math.floor(o.min/60)+' h '+(o.min%60?pad(o.min%60):''):o.min+' min'}</b><span>entrenando</span></div>`:''}${vol?`<div class="stat"><b>${Math.round(vol).toLocaleString('es-AR')}</b><span>${UN()} levantados (peso × reps)</span></div>`:''}${o.cardio?`<div class="stat"><b>${o.cardio}</b><span>minutos de cardio</span></div>`:''}</div>`;
+  h+=`<h3>Récords nuevos</h3>${o.prs.length?o.prs.map(x=>`<div class="pr"><span>${esc(x.e.name)}</span><b>${wTxt(x.best,x.useReps)}</b></div>`).join(''):'<p class="sm mut">Ninguno este mes.</p>'}`;
+  h+=`<h3>Ejercicio por ejercicio</h3><p class="sm mut" style="margin-top:0">Mejor serie del primer y del último entrenamiento del mes.</p>${o.prog.map(x=>`<div class="pg">${esc(x.e.name)} <small class="mut">· ${x.n} ${x.n===1?'vez':'veces'}</small><div>${x.n>1?wTxt(x.first,x.useReps)+' → '+wTxt(x.last,x.useReps):wTxt(x.first,x.useReps)}</div></div>`).join('')}`;
+  const f=o.feel,tt=f.b+f.r+f.m;if(tt)h+=`<h3>Cómo te sentiste</h3><div class="bar">${['b','r','m'].map(v=>f[v]?`<span class="${v}" style="width:${f[v]/tt*100}%"></span>`:'').join('')}</div><div class="sm">${f.b} bueno${f.b!==1?'s':''} · ${f.r} regular${f.r!==1?'es':''} · ${f.m} malo${f.m!==1?'s':''}</div>`;
+  return h+'</div>'}
 function vPer(){
   const r=act(),today=ymd(new Date());const wkN=S.sessions.filter(s=>s.date>=ymd(monday(new Date()))).length;
   let h=BRAND+`<h1>Mi perfil</h1><div class="big"><div class="stat"><b>${streak(r)}</b><span>semana${streak(r)===1?'':'s'} seguida${streak(r)===1?'':'s'} entrenando</span></div><div class="stat"><b>${wkN}</b><span>entrenamiento${wkN===1?'':'s'} esta semana</span></div></div>`;
@@ -669,6 +708,7 @@ function vPer(){
   for(let d=1;d<=nd;d++){const k=y+'-'+pad(m)+'-'+pad(d),ss=map[k];cells+=ss?`<button class="cd has ${k===today?'today':''}" data-act="sesOpen" data-id="${ss[0].id}" aria-label="Entrenamiento del ${d}">${d}<span class="dot ${ss[0].rating||'n'}"></span></button>`:`<div class="cd ${k===today?'today':''}">${d}</div>`}
   h+=`<h2>Calendario</h2><div class="card"><div class="calh"><button class="ib" data-act="calM" data-v="-1" aria-label="Mes anterior">‹</button><b>${MES[m-1][0].toUpperCase()+MES[m-1].slice(1)} ${y}</b><button class="ib" data-act="calM" data-v="1" aria-label="Mes siguiente">›</button></div><div class="cal">${cells}</div>
   <p class="sm mut" style="margin-top:10px"><span class="dot b"></span> Bueno &nbsp; <span class="dot r"></span> Regular &nbsp; <span class="dot m"></span> Malo · Tocá un día para verlo o corregirlo.</p></div>`;
+  h+=sumHtml(U.sumM||ymOf(new Date()));
   // feelings
   const from=ymd(addD(monday(new Date()),-21));const fs=S.sessions.filter(s=>s.date>=from);const c={b:0,r:0,m:0};fs.forEach(s=>s.rating&&c[s.rating]++);const tot=c.b+c.r+c.m;
   h+=`<h2>Cómo te sentiste</h2><div class="card"><div class="sm mut">Últimas 4 semanas</div>${tot?`<div class="bar">${['b','r','m'].map(v=>c[v]?`<span class="${v}" style="width:${c[v]/tot*100}%"></span>`:'').join('')}</div><div class="sm">${c.b} bueno${c.b!==1?'s':''} · ${c.r} regular${c.r!==1?'es':''} · ${c.m} malo${c.m!==1?'s':''}</div>`:'<p class="mut">Todavía no hay entrenamientos valorados.</p>'}</div>`;
@@ -697,6 +737,7 @@ function vPer(){
    <p class="sm mut" style="margin-top:12px">Acá no ves datos de entrenamiento de nadie: solo los pedidos.</p></div>`}}
   h+=`<h2>Ajustes</h2><div class="card"><span class="fl" style="margin-top:0">Unidad de peso</span><div class="seg"><button class="${!isLb()?'on':''}" data-act="unit" data-v="kg">Kilos</button><button class="${isLb()?'on':''}" data-act="unit" data-v="lb">Libras</button></div>
   <span class="fl">Apariencia</span><div class="seg"><button class="${S.profile.theme!=='light'?'on':''}" data-act="theme" data-v="dark">Oscuro</button><button class="${S.profile.theme==='light'?'on':''}" data-act="theme" data-v="light">Claro</button></div>
+  <label class="chk"><input type="checkbox" data-pf="monthBar" ${!S.profile.noMonthBar?'checked':''}><span><b>Mostrar la barra del mes en Hoy</b><br><span class="mut sm">Los días que entrenaste este mes. Tocándola ves el resumen.</span></span></label>
   <label class="chk"><input type="checkbox" data-pf="noBeep" ${S.profile.noBeep?'checked':''}><span><b>Silenciar el pitido del descanso</b><br><span class="mut sm">Si no lo activás, pita cuando termina el tiempo de descanso.</span></span></label>
   <label class="chk"><input type="checkbox" data-pf="showBw" ${S.profile.showBw?'checked':''}><span><b>Anotar mi peso corporal</b><br><span class="mut sm">Opcional. Si lo activás, aparece una sección para registrarlo cuando quieras.</span></span></label>
   <div style="margin-top:4px;display:grid;gap:10px"><button class="btn sec" data-act="pastOpen">Cargar un entrenamiento pasado</button><button class="btn sec" data-act="export">Descargar mis datos (Excel)</button><button class="btn sec" data-act="welShow">Ver la bienvenida de nuevo</button></div>
@@ -905,6 +946,10 @@ const A={
     U.ed=null;U.tab='rut';render();scrollTo(0,0);toast('Rutina guardada')},
   rutDelAsk:d=>{const r=d&&d.id?rutById(d.id):U.ed.r;if(!r)return;if(S.live&&S.live.rid===r.id)return toast('Primero terminá el entrenamiento en curso');openSheet(`<h2>¿Eliminar "${esc(r.name||'esta rutina')}"?</h2><p class="mut">La rutina se borra. Los entrenamientos que ya hiciste con ella quedan guardados en tu calendario y tus récords.</p><div style="margin-top:14px"><button class="btn danger" data-act="rutDel" data-id="${r.id}">Eliminar</button><button class="btn sec" style="margin-top:8px" data-act="closeSheet">Cancelar</button></div>`)},
   rutDel:d=>{const id=d.id;S.routines=S.routines.filter(x=>x.id!==id);U.ed=null;U.tab='rut';closeSheet();render();scrollTo(0,0);toast('Rutina eliminada')},
+  sumGo:()=>{U.sumM=ymOf(new Date());U.tab='per';render();setTimeout(()=>{const e=$('#sum');if(e)e.scrollIntoView()},30)},
+  sumM:d=>{const cur=ymOf(new Date());let v=ymAdd(U.sumM||cur,+d.v);if(v>cur)v=cur;U.sumM=v;render();const e=$('#sum');if(e)e.scrollIntoView()},
+  sumSee:d=>{S.profile.sumSeen=d.v;U.sumM=d.v;U.tab='per';render();setTimeout(()=>{const e=$('#sum');if(e)e.scrollIntoView()},30)},
+  sumDone:d=>{S.profile.sumSeen=d.v;render()},
   restDef:d=>{S.profile.restDef=+d.v;const w=W();if(w){w.beeped=false}save();render()},
   edTipo:d=>{U.ed.r.tipo=d.v;render()},
   edGrp:d=>{const g=U.ed.r.days[+d.d].groups,i=g.indexOf(d.g);if(i<0)g.push(d.g);else g.splice(i,1);g.sort((a,b)=>GROUPS.indexOf(a)-GROUPS.indexOf(b));render()},
@@ -992,7 +1037,7 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.q==='pick'){U.pick.q=t.value;refreshPick()}
   else if(d.pall!=null){U.pick.all=t.checked;refreshPick()}
   else if(d.sdf){const st=U.sd.ex[+d.e].sets[+d.s];if(d.sdf==='kg')st.kg=inW(t.value);else st.reps=parseInt(t.value)||0}
-  else if(d.pf){S.profile[d.pf]=t.checked;save();render()}
+  else if(d.pf==='monthBar'){S.profile.noMonthBar=!t.checked;save();render()}else if(d.pf){S.profile[d.pf]=t.checked;save();render()}
   else if(d.kf==='share'){if(U.link){U.link.share=t.checked;KFB.setShare(UID,t.checked).catch(()=>toast('No se pudo cambiar. Revisá la conexión.'))}}
   else if(d.sdc){U.sd.ex[+d.e].cardio[d.sdc]=t.value.trim()}
 });
