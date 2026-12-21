@@ -266,7 +266,7 @@ const CATS={
   'Skills':'Parada de manos|Front lever|Back lever|Planche|Bandera humana|Muscle up|L-sit',
   'Cardio':'Burpees|Saltar la soga|Saltos dobles con soga|Correr al aire libre',
   'Movilidad':'Movilidad: cadera, columna dorsal, hombros|Movilidad de cadera|Movilidad de hombros|Estiramientos generales|Entrada en calor general'},
- 'Crossfit / funcional':{'Halterofilia':'Thruster|Cargada|Cargada de potencia|Cargada colgada|Arranque|Arranque de potencia|Arranque colgado|Envión|Push press|Push jerk|Split jerk|Sentadilla overhead|Tirón alto sumo|Peso muerto convencional',
+ 'Crossfit / funcional':{'Halterofilia':'Thruster|Clean|Power clean|Hang clean|Snatch|Power snatch|Hang snatch|Clean & jerk|Push press|Push jerk|Split jerk|Overhead squat|Sumo deadlift high pull|Peso muerto convencional',
   'Gimnásticos':'Dominadas|Dominadas kipping|Toes to bar|Muscle up|Muscle up en anillas|Flexiones de pino (contra la pared)|Fondos en anillas|Burpees|Subida de soga|Saltos al cajón|Flexiones de brazos',
   'Cardio':'Remo ergómetro|Bici de aire (assault)|SkiErg|Saltos dobles con soga|Saltar la soga|Correr al aire libre|Cinta: correr',
   'Kettlebell y balón':'Swing con kettlebell|Wall ball|Sentadilla goblet|Turkish get-up|Press con kettlebell|Sentadilla con kettlebell',
@@ -274,12 +274,12 @@ const CATS={
   'Core':'Abdominales (sit-ups)|Toes to bar|Plancha|Hollow hold|L-sit|Elevación de piernas colgado|Rueda abdominal',
   'WOD':'WOD por tiempo|WOD AMRAP|WOD EMOM|WOD otro formato',
   'Movilidad':'Movilidad: cadera, columna dorsal, hombros|Movilidad de cadera|Movilidad de hombros|Estiramientos generales|Rodillo de espuma|Entrada en calor general'},
- 'Levantamiento olímpico':{'Arranque':'Arranque|Arranque de potencia|Arranque colgado|Arranque desde bloques',
-  'Cargada':'Cargada|Cargada de potencia|Cargada colgada|Cargada desde bloques',
-  'Envión / Jerk':'Envión|Split jerk|Push jerk|Push press|Jerk desde soportes',
-  'Tirones':'Tirón de arranque|Tirón de cargada|Tirón alto sumo',
-  'Sentadillas':'Sentadilla frontal|Sentadilla con barra|Sentadilla overhead|Sentadilla con pausa',
-  'Accesorios':'Balance de arranque|Peso muerto convencional|Peso muerto rumano con barra|Buenos días|Press militar con barra|Remo con barra|Hiperextensiones|Plancha',
+ 'Levantamiento olímpico':{'Snatch':'Snatch|Power snatch|Hang snatch|Block snatch',
+  'Clean':'Clean|Power clean|Hang clean|Block clean',
+  'Jerk':'Clean & jerk|Split jerk|Push jerk|Push press|Jerk from blocks',
+  'Pulls':'Snatch pull|Clean pull|Sumo deadlift high pull',
+  'Sentadillas':'Sentadilla frontal|Sentadilla con barra|Overhead squat|Sentadilla con pausa',
+  'Accesorios':'Snatch balance|Peso muerto convencional|Peso muerto rumano con barra|Buenos días|Press militar con barra|Remo con barra|Hiperextensiones|Plancha',
   'Movilidad':'Movilidad: cadera, columna dorsal, hombros|Movilidad de cadera|Movilidad de hombros|Estiramientos generales|Rodillo de espuma|Entrada en calor general'},
  'Powerlifting':{'Sentadilla':'Sentadilla con barra|Sentadilla con pausa|Sentadilla al cajón|Sentadilla frontal',
   'Press de banca':'Press plano con barra|Press de banca con pausa|Press cerrado|Press plano con mancuernas|Press inclinado con barra',
@@ -301,18 +301,19 @@ const SRC={
 'Hombros':'Press militar con barra;B|Press militar con mancuernas, sentado;M|Press Arnold;M|Press de hombros en máquina;Ma|Elevaciones laterales;M|Elevaciones laterales en polea;Po|Elevaciones laterales en máquina;Ma|Elevaciones frontales;M|Pájaros (vuelos posteriores);M|Face pull;Po|Posterior en peck deck;Ma|Remo al mentón;B|Encogimientos de trapecio;M|Flexiones pike;PC;c|Press con kettlebell;K|Elevaciones laterales con banda;Ba|Push press;B|Flexiones de pino (contra la pared);PC;c|Parada de manos;PC;t',
 'Bíceps':'Curl con barra;B|Curl con barra Z;B|Curl con mancuernas;M|Curl inclinado con mancuernas;M|Curl martillo;M|Curl concentrado;M|Curl predicador (Scott);Ma|Curl en polea;Po|Curl araña;M|Curl con banda;Ba|Dominadas supinas;PC;c',
 'Tríceps':'Press francés;B|Extensión en polea;Po|Extensión en polea con soga;Po|Extensión sobre la cabeza en polea;Po|Extensión sobre la cabeza con mancuerna;M|Patada de tríceps;M|Press cerrado;B|Fondos en banco;PC;c|Fondos en máquina;Ma|Press de tríceps en máquina;Ma|Flexiones diamante;PC;c|Extensión de tríceps con banda;Ba',
-'Cuádriceps':'Sentadilla con barra;B|Sentadilla frontal;B|Sentadilla goblet;M|Sentadilla hack (de espalda a la máquina);Ma;p;sentadilla-hack|Sentadilla hack invertida (mirando a la máquina);Ma|Prensa de piernas;Ma|Extensión de cuádriceps (sillón);Ma;p;extension-de-cuadriceps|Zancadas con mancuernas;M|Sentadilla búlgara;M|Subida al cajón;M|Sentadilla en multipower;Ma|Sentadilla con peso corporal;PC;c|Sentadilla a una pierna (pistol);PC;c|Sentadilla con kettlebell;K|Sentadilla isométrica en pared;PC;t|Sentadilla overhead;B|Sentadilla con pausa;B|Sentadilla al cajón;B|Saltos al cajón;PC;c|Wall ball;Bm',
+'Cuádriceps':'Sentadilla con barra;B|Sentadilla frontal;B|Sentadilla goblet;M|Sentadilla hack (de espalda a la máquina);Ma;p;sentadilla-hack|Sentadilla hack invertida (mirando a la máquina);Ma|Prensa de piernas;Ma|Extensión de cuádriceps (sillón);Ma;p;extension-de-cuadriceps|Zancadas con mancuernas;M|Sentadilla búlgara;M|Subida al cajón;M|Sentadilla en multipower;Ma|Sentadilla con peso corporal;PC;c|Sentadilla a una pierna (pistol);PC;c|Sentadilla con kettlebell;K|Sentadilla isométrica en pared;PC;t|Overhead squat;B;p;sentadilla-overhead|Sentadilla con pausa;B|Sentadilla al cajón;B|Saltos al cajón;PC;c|Wall ball;Bm',
 'Femorales':'Peso muerto rumano con barra;B|Peso muerto rumano con mancuernas;M|Curl femoral acostado (camilla);Ma;p;curl-femoral-en-maquina|Curl femoral sentado (sillón de isquios);Ma;p;curl-femoral-sentado|Buenos días;B|Curl nórdico;PC;c|Peso muerto a una pierna;M|Swing con kettlebell;K|Curl femoral con banda;Ba|Peso muerto con déficit;B',
 'Glúteos':'Hip thrust con barra;B|Hip thrust en máquina;Ma|Puente de glúteos;PC;c|Patada de glúteo en polea;Po|Abducción en máquina;Ma|Abducción con banda;Ba|Peso muerto sumo;B|Zancada inversa;M',
 'Gemelos':'Elevación de talones (gemelos);Ma|Elevación de talones sentado;Ma|Elevación de talones en prensa;Ma|Elevación de talones con mancuerna;M|Elevación de talones a una pierna;PC;c',
 'Abdomen':'Plancha;PC;t|Plancha lateral;PC;t|Crunch en polea;Po|Crunch abdominal;PC;c|Elevación de piernas colgado;PC;c|Elevación de piernas en paralelas;PC;c|Rueda abdominal;PC;c|Pallof press en polea;Po|Giros rusos;M|Dead bug;PC;c|Hollow hold;PC;t|Escaladores;PC;t|Leñador en polea;Po|L-sit;PC;t|Dragon flag;PC;c|Toes to bar;PC;c|Abdominales (sit-ups);PC;c|Bandera humana;PC;t',
-'Cuerpo completo':'Arranque;B|Arranque de potencia;B|Arranque colgado;B|Arranque desde bloques;B|Cargada;B|Cargada de potencia;B|Cargada colgada;B|Cargada desde bloques;B|Envión;B|Split jerk;B|Push jerk;B|Jerk desde soportes;B|Tirón de arranque;B|Tirón de cargada;B|Tirón alto sumo;B|Balance de arranque;B|Thruster;B|Burpees;PC;c|Turkish get-up;K|WOD por tiempo;-;k;wod-tiempo|WOD AMRAP;-;k;wod-amrap|WOD EMOM;-;k;wod-emom|WOD otro formato;-;k;wod-otro',
+'Cuerpo completo':'Snatch;B;p;arranque|Power snatch;B;p;arranque-de-potencia|Hang snatch;B;p;arranque-colgado|Block snatch;B;p;arranque-desde-bloques|Clean;B;p;cargada|Power clean;B;p;cargada-de-potencia|Hang clean;B;p;cargada-colgada|Block clean;B;p;cargada-desde-bloques|Clean & jerk;B;p;envion|Split jerk;B|Push jerk;B|Jerk from blocks;B;p;jerk-desde-soportes|Snatch pull;B;p;tiron-de-arranque|Clean pull;B;p;tiron-de-cargada|Sumo deadlift high pull;B;p;tiron-alto-sumo|Snatch balance;B;p;balance-de-arranque|Thruster;B|Burpees;PC;c|Turkish get-up;K|WOD por tiempo;-;k;wod-tiempo|WOD AMRAP;-;k;wod-amrap|WOD EMOM;-;k;wod-emom|WOD otro formato;-;k;wod-otro',
 'Cardio':'Cinta: caminata con pendiente;Ma;k|Cinta: correr;Ma;k|Bicicleta fija;Ma;k|Intervalos en bici o elíptico;Ma;k|Elíptico;Ma;k|Remo ergómetro;Ma;k|Escaladora;Ma;k|Bici de aire (assault);Ma;k|Correr al aire libre;PC;k|Bici al aire libre;PC;k|Saltar la soga;PC;k|Saltos dobles con soga;PC;c|SkiErg;Ma;k',
 'Movilidad':'Movilidad: cadera, columna dorsal, hombros;PC;k|Movilidad de cadera;PC;k|Movilidad de hombros;PC;k|Estiramientos generales;PC;k|Rodillo de espuma;PC;k|Entrada en calor general;PC;k'};
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+const AKA={"Snatch": "Arranque", "Power snatch": "Arranque de potencia", "Hang snatch": "Arranque colgado", "Block snatch": "Arranque desde bloques", "Clean": "Cargada", "Power clean": "Cargada de potencia", "Hang clean": "Cargada colgada", "Block clean": "Cargada desde bloques", "Clean & jerk": "Envión", "Jerk from blocks": "Jerk desde soportes", "Snatch pull": "Tirón de arranque", "Clean pull": "Tirón de cargada", "Sumo deadlift high pull": "Tirón alto sumo", "Snatch balance": "Balance de arranque", "Overhead squat": "Sentadilla overhead"},AKAR=Object.fromEntries(Object.entries(AKA).map(([a,b])=>[norm(b),a]));
 const slug=s=>norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const uid=()=>Math.random().toString(36).slice(2,9);
 const pad=n=>String(n).padStart(2,'0');
@@ -338,7 +339,7 @@ const fmtN=n=>String(Math.round(n*100)/100).replace('.',',');
 const dispW=kg=>kg===''||kg==null?'':fmtN(isLb()?Math.round(kg*LB*2)/2:kg);
 const inW=v=>{v=parseFloat(String(v).replace(',','.'));if(isNaN(v))return '';return isLb()?Math.round(v/LB*100)/100:v};
 
-function buildLib(){const L=[];for(const g in SRC)for(const s of SRC[g].split('|')){const[n,e,t,id]=s.split(';');L.push({id:id||slug(n),name:n,group:g,equip:EQ[e]||'',t:t||'p'})}return L}
+function buildLib(){const L=[];for(const g in SRC)for(const s of SRC[g].split('|')){const[n,e,t,id]=s.split(';');L.push({id:id||slug(n),name:n,group:g,equip:EQ[e]||'',t:t||'p',...(AKA[n]?{aka:AKA[n]}:{})})}return L}
 const exById=id=>S.lib.find(e=>e.id===id)||{id,name:'Ejercicio',group:'Otros',equip:'',t:'p'};
 const act=()=>S.routines.find(r=>r.active);
 const newCode=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='GR-';const b=crypto.getRandomValues(new Uint8Array(6));for(let i=0;i<6;i++)s+=A[b[i]%A.length];return s};
@@ -363,7 +364,7 @@ function emptyS(){return{v:1,lib:buildLib(),routines:[],sessions:[],notes:{},pro
 function mainOf(){const m={};for(const k in S)if(k!=='sessions'&&k!=='lib')m[k]=S[k];m.libCustom=S.lib.filter(e=>e.custom);return JSON.parse(JSON.stringify(m))}
 function buildS(d,sessions){const s=emptyS();if(d){for(const k in d)if(k!=='updatedAt'&&k!=='libCustom')s[k]=d[k]}
   const dl=s.libDel||[];s.lib=buildLib().filter(e=>!dl.includes(e.id)).concat((d&&d.libCustom)||[]);
-  s.sessions=(sessions||[]).slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);s.profile=Object.assign({unit:'kg',bw:[]},s.profile||{});return s}
+  s.sessions=(sessions||[]).slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);s.profile=Object.assign({unit:'kg',bw:[]},s.profile||{});for(const r of s.routines||[])for(const d of r.days||[])if(d.groups)d.groups=d.groups.map(g=>({'Envión / Jerk':'Jerk','Arranque':'Snatch','Cargada':'Clean','Tirones':'Pulls'})[g]||g);return s}
 function save(){if(!UID||!ready)return;clearTimeout(pendT);pendT=setTimeout(flush,500)}
 function flush(){clearTimeout(pendT);if(!UID||!ready||!S)return;const uid=UID;
   const m=mainOf(),j=stable(m);if(j!==lastMain){lastMain=j;KFB.saveMain(uid,m).catch(e=>console.warn('main',e))}
@@ -697,7 +698,7 @@ function vEditor(){
   h+=`<div style="height:20px"></div>`;
   return h;
 }
-function libFilter(o){const q=norm(o.q),gs=o.groups||[],eqs=!o.all&&!CATS[o.tipo]&&TIPO_EQ[o.tipo];return S.lib.filter(e=>(!q||norm(e.name).includes(q))&&(!gs.length||gs.some(g=>inCat(e,o.tipo,g)))&&(!eqs||eqs.includes(e.equip)||e.custom))}
+function libFilter(o){const q=norm(o.q),gs=o.groups||[],eqs=!o.all&&!CATS[o.tipo]&&TIPO_EQ[o.tipo];return S.lib.filter(e=>(!q||norm(e.name).includes(q)||(e.aka&&norm(e.aka).includes(q)))&&(!gs.length||gs.some(g=>inCat(e,o.tipo,g)))&&(!eqs||eqs.includes(e.equip)||e.custom))}
 function libList(list,actName){const by={};for(const e of list)(by[e.group]=by[e.group]||[]).push(e);const gs=[...GROUPS,'Otros'].filter(g=>by[g]);
   if(!gs.length)return '<p class="mut">No hay ejercicios con ese filtro.</p>';
   return gs.map(g=>`<h3>${g}</h3>`+by[g].sort((a,b)=>a.name.localeCompare(b.name,'es')).map(e=>`<button class="lx" data-act="${actName}" data-id="${e.id}"><span>${esc(e.name)}</span><small>${esc(e.custom?'Tuyo':e.equip)}</small></button>`).join('')).join('')}
@@ -909,7 +910,7 @@ function toJSON(r){return JSON.stringify({gradus:1,nombre:r.name,tipo:r.tipo,ada
 function parseImport(txt){const a=txt.indexOf('{'),b=txt.lastIndexOf('}');if(a<0||b<a)throw new Error('x');const o=JSON.parse(txt.slice(a,b+1));if(!Array.isArray(o.dias)||!o.dias.length)throw new Error('x');return o}
 const KW=[['Bíceps',/curl(?!.*femoral)/],['Femorales',/femoral|rumano|nordico/],['Pecho',/press (plano|inclinado|declinado|de pecho)|pecho|apertura|peck|cruce|flexion/],['Espalda',/remo|jalon|dominada|pullover|peso muerto/],['Hombros',/militar|lateral|pajaro|face pull|hombro|arnold|frontal/],['Tríceps',/tricep|frances|extension|fondo/],['Cuádriceps',/sentadilla|prensa|zancada|cuadricep|estocada/],['Glúteos',/glute|hip thrust|abduccion/],['Gemelos',/talon|gemelo/],['Abdomen',/plancha|crunch|abdom|pallof|oblicuo/],['Cardio',/cinta|bici|eliptico|interval|correr|caminata|cardio|remo ergo/],['Movilidad',/movilidad|estiramiento|calma/]];
 const guessGroup=n=>{n=norm(n);for(const[g,re]of KW)if(re.test(n))return g;return 'Otros'};
-function ensureEx(name,group,t){name=String(name||'Ejercicio').trim();const n=norm(name);let e=S.lib.find(x=>norm(x.name)===n)||S.lib.find(x=>norm(x.name)===norm(name.replace(/\(.*?\)/g,'')));if(e)return e.id;
+function ensureEx(name,group,t){name=String(name||'Ejercicio').trim();if(AKAR[norm(name)])name=AKAR[norm(name)];const n=norm(name);let e=S.lib.find(x=>norm(x.name)===n)||S.lib.find(x=>norm(x.name)===norm(name.replace(/\(.*?\)/g,'')));if(e)return e.id;
   e={id:'u-'+uid(),name,group:GROUPS.includes(group)?group:guessGroup(name),equip:'',t:t||'p',custom:true};S.lib.push(e);return e.id}
 function fromJSON(o){return{id:uid(),name:String(o.nombre||'Rutina importada'),tipo:TIPOS.includes(o.tipo)?o.tipo:'Gimnasio',start:ymd(nextMonday()),adapt:!!o.adaptacion,info:String(o.indicaciones||''),active:false,
   days:o.dias.map(d=>{const items=(d.ejercicios||[]).map(x=>{const id=ensureEx(x.nombre,x.grupo,TMAP[norm(x.tipo)]);if(x.nota&&!S.notes[id])S.notes[id]=String(x.nota);return{iid:uid(),exId:id,aprox:+x.aprox||0,sets:+x.series||1,reps:String(x.reps??''),rest:+x.descanso||0,ss:!!x.superserie}});
