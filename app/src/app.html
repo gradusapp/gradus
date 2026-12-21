@@ -614,14 +614,14 @@ function vRut(){
   if(r)h+=`<div class="card"><div class="mut sm">Rutina actual · Semana ${weekOf(r)} · desde ${dmy(r.start)}</div><div class="dgr" style="margin-bottom:4px">${esc(r.name)}</div>
   <div class="tags"><span>${esc(r.tipo)}</span>${r.adapt?'<span>Con fase de adaptación</span>':''}${r.by?`<span>Armada por ${esc(r.by)}</span>`:''}</div>
   <ol class="dl">${r.days.map((d,i)=>`<li><b>Día ${i+1}</b><span>${esc(short(d.groups))}</span><span class="mut sm">${d.items.length} ej.</span></li>`).join('')}</ol>
-  <div class="row3"><button class="btn sec small" data-act="edit" data-id="${r.id}">Editar</button><button class="btn sec small" data-act="dup" data-id="${r.id}">Duplicar</button><button class="btn sec small" data-act="share" data-id="${r.id}">Compartir</button></div></div>`;
+  <div class="row2"><button class="btn sec small" data-act="edit" data-id="${r.id}">Editar</button><button class="btn sec small" data-act="dup" data-id="${r.id}">Duplicar</button><button class="btn sec small" data-act="share" data-id="${r.id}">Compartir</button><button class="btn danger small" data-act="rutDelAsk" data-id="${r.id}">Eliminar</button></div></div>`;
   h+=`<div class="row2"><button class="btn" data-act="newRut">Nueva rutina</button><button class="btn sec" data-act="impOpen">Importar</button></div>`;
   const fromTr=S.routines.filter(x=>!x.active&&x.by&&!x.used);
   if(fromTr.length)h+='<h2>De tu entrenador</h2>'+fromTr.map(x=>`<div class="card ${x.fresh?'hl':''}"><b>${esc(x.name)}</b><div class="tags"><span>Armada por ${esc(x.by)}</span>${x.fresh?'<span>Nueva</span>':''}</div><div class="mut sm">${esc(x.tipo)} · ${x.days.length} días · te la mandó el ${dmy(x.sent)}</div>
-  <div class="row2"><button class="btn small" data-act="actOpen" data-id="${x.id}">Usar esta rutina</button><button class="btn sec small" data-act="edit" data-id="${x.id}">Ver</button></div></div>`).join('');
+  <div class="row2"><button class="btn small" style="grid-column:span 2" data-act="actOpen" data-id="${x.id}">Usar esta rutina</button><button class="btn sec small" data-act="edit" data-id="${x.id}">Ver</button><button class="btn danger small" data-act="rutDelAsk" data-id="${x.id}">Eliminar</button></div></div>`).join('');
   const old=S.routines.filter(x=>!x.active&&!(x.by&&!x.used));
   if(old.length)h+='<h2>Rutinas anteriores</h2>'+old.map(x=>`<div class="card"><b>${esc(x.name)}</b><div class="mut sm">${esc(x.tipo)} · ${x.days.length} días · empezó el ${dmy(x.start)}</div>
-  <div class="row3"><button class="btn sec small" data-act="actOpen" data-id="${x.id}">Usar de nuevo</button><button class="btn sec small" data-act="dup" data-id="${x.id}">Duplicar</button><button class="btn sec small" data-act="edit" data-id="${x.id}">Ver</button></div></div>`).join('');
+  <div class="row2"><button class="btn sec small" data-act="actOpen" data-id="${x.id}">Usar de nuevo</button><button class="btn sec small" data-act="dup" data-id="${x.id}">Duplicar</button><button class="btn sec small" data-act="edit" data-id="${x.id}">Ver</button><button class="btn danger small" data-act="rutDelAsk" data-id="${x.id}">Eliminar</button></div></div>`).join('');
   return h+DEMO;
 }
 const REST=[0,30,45,60,75,90,120,150,180,240];
@@ -903,8 +903,8 @@ const A={
     if(E.isNew){if(E.activate){S.routines.forEach(x=>x.active=false);r.active=true}S.routines.push(r)}else{const i=S.routines.findIndex(x=>x.id===r.id);S.routines[i]=r}
     r.fresh=false;
     U.ed=null;U.tab='rut';render();scrollTo(0,0);toast('Rutina guardada')},
-  rutDelAsk:()=>{const r=U.ed.r;if(S.live&&S.live.rid===r.id)return toast('Primero terminá el entrenamiento en curso');openSheet(`<h2>¿Eliminar "${esc(r.name||'esta rutina')}"?</h2><p class="mut">La rutina se borra. Los entrenamientos que ya hiciste con ella quedan guardados en tu calendario y tus récords.</p><div style="margin-top:14px"><button class="btn danger" data-act="rutDel">Eliminar</button><button class="btn sec" style="margin-top:8px" data-act="closeSheet">Cancelar</button></div>`)},
-  rutDel:()=>{const id=U.ed.r.id;S.routines=S.routines.filter(x=>x.id!==id);U.ed=null;U.tab='rut';closeSheet();render();scrollTo(0,0);toast('Rutina eliminada')},
+  rutDelAsk:d=>{const r=d&&d.id?rutById(d.id):U.ed.r;if(!r)return;if(S.live&&S.live.rid===r.id)return toast('Primero terminá el entrenamiento en curso');openSheet(`<h2>¿Eliminar "${esc(r.name||'esta rutina')}"?</h2><p class="mut">La rutina se borra. Los entrenamientos que ya hiciste con ella quedan guardados en tu calendario y tus récords.</p><div style="margin-top:14px"><button class="btn danger" data-act="rutDel" data-id="${r.id}">Eliminar</button><button class="btn sec" style="margin-top:8px" data-act="closeSheet">Cancelar</button></div>`)},
+  rutDel:d=>{const id=d.id;S.routines=S.routines.filter(x=>x.id!==id);U.ed=null;U.tab='rut';closeSheet();render();scrollTo(0,0);toast('Rutina eliminada')},
   restDef:d=>{S.profile.restDef=+d.v;const w=W();if(w){w.beeped=false}save();render()},
   edTipo:d=>{U.ed.r.tipo=d.v;render()},
   edGrp:d=>{const g=U.ed.r.days[+d.d].groups,i=g.indexOf(d.g);if(i<0)g.push(d.g);else g.splice(i,1);g.sort((a,b)=>GROUPS.indexOf(a)-GROUPS.indexOf(b));render()},
