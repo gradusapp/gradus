@@ -198,8 +198,9 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:p
 .calh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .bar{display:flex;height:12px;border-radius:8px;overflow:hidden;margin:10px 0 6px;background:var(--card2)}
 .seg{display:flex;gap:6px;background:var(--card2);border-radius:14px;padding:4px}
-.seg button{flex:1;min-height:42px;border-radius:10px;font-weight:700;color:var(--mut)}
+.seg button{flex:1;justify-content:center;text-align:center;min-height:42px;border-radius:10px;font-weight:700;color:var(--mut)}
 .seg button.on{background:var(--be);color:var(--dark)}
+.pgc{overflow-x:auto;scrollbar-width:none;margin:6px -4px 0}.pgc svg{display:block;height:170px}.pgc text{fill:var(--mut);font-size:11px;font-weight:600}.pgc .v{fill:var(--ink);font-weight:700}.pgc rect,.pgc circle{fill:var(--be)}.pgc polyline{stroke:var(--be)}.pgt{font-size:30px;font-weight:800;margin-top:12px;line-height:1.1}
 .prg{width:100%;height:110px;display:block;color:var(--be);margin-top:4px}
 .prgl{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);font-weight:600}
 .spark{width:100%;height:60px;display:block;margin:8px 0}
@@ -732,13 +733,31 @@ function monthSum(ym){const ss=S.sessions.filter(x=>x.date.startsWith(ym)).sort(
 const wTxt=(t,useReps)=>useReps?t.reps+' reps':dispW(t.kg)+' '+UN()+' × '+t.reps;
 function sumHtml(ym){const o=monthSum(ym),cur=ymOf(new Date());
   let h=`<h2 id="sum">Resumen del mes</h2><div class="card"><div class="calh"><button class="ib" data-act="sumM" data-v="-1" aria-label="Mes anterior">‹</button><b>${ymName(ym)}</b><button class="ib" data-act="sumM" data-v="1" aria-label="Mes siguiente" ${ym>=cur?'disabled':''}>›</button></div>`;
-  if(!o.n)return h+`<p class="mut">${ym===cur?'Todavía no entrenaste este mes.':'No hay entrenamientos en este mes.'}</p></div>`;
+  if(!o.n)return h+`<p class="mut">${ym===cur?'Todavía no entrenaste este mes.':'No hay entrenamientos en este mes.'}</p>${!S.profile.noProg&&S.sessions.length?`<button class="btn sec" style="margin-top:10px" data-act="prog">Ver progreso</button>`:''}</div>`;
   const vol=isLb()?o.vol*LB:o.vol;
   h+=`<div class="big sm2"><div class="stat"><b>${o.n}</b><span>entrenamiento${o.n===1?'':'s'}</span></div><div class="stat"><b>${o.weeks}</b><span>semana${o.weeks===1?'':'s'} con entrenamiento</span></div>${o.min?`<div class="stat"><b>${o.min>=60?Math.floor(o.min/60)+' h '+(o.min%60?pad(o.min%60):''):o.min+' min'}</b><span>entrenando</span></div>`:''}${vol?`<div class="stat"><b>${Math.round(vol).toLocaleString('es-AR')}</b><span>${UN()} levantados (peso × reps)</span></div>`:''}${o.cardio?`<div class="stat"><b>${o.cardio}</b><span>minutos de cardio</span></div>`:''}</div>`;
   h+=`<h3>Récords nuevos</h3>${o.prs.length?o.prs.map(x=>`<div class="pr"><span>${esc(x.e.name)}</span><b>${wTxt(x.best,x.useReps)}</b></div>`).join(''):'<p class="sm mut">Ninguno este mes.</p>'}`;
   if(o.prog.length)h+=`<button class="btn sec" style="margin-top:14px" data-act="sumEx" data-v="${ym}">Ver ejercicio por ejercicio (${o.prog.length})</button>`;
-  const f=o.feel,tt=f.b+f.r+f.m;if(tt)h+=`<h3>Cómo te sentiste</h3><div class="bar">${['b','r','m'].map(v=>f[v]?`<span class="${v}" style="width:${f[v]/tt*100}%"></span>`:'').join('')}</div><div class="sm">${f.b} bueno${f.b!==1?'s':''} · ${f.r} regular${f.r!==1?'es':''} · ${f.m} malo${f.m!==1?'s':''}</div>`;
+  h+=`${!S.profile.noProg&&S.sessions.length?`<button class="btn sec" style="margin-top:10px" data-act="prog">Ver progreso</button>`:''}`;
+  const f=o.feel,tt=f.b+f.r+f.m;if(tt)h+=`<h3>Cómo te sentiste en ${MES[+ym.split('-')[1]-1]}</h3><div class="sm mut">Todos los entrenamientos de ese mes.</div><div class="bar">${['b','r','m'].map(v=>f[v]?`<span class="${v}" style="width:${f[v]/tt*100}%"></span>`:'').join('')}</div><div class="sm">${f.b} bueno${f.b!==1?'s':''} · ${f.r} regular${f.r!==1?'es':''} · ${f.m} malo${f.m!==1?'s':''}</div>`;
   return h+'</div>'}
+function progData(){const ss=S.sessions;if(!ss.length)return [];const cur=ymOf(new Date());let f=cur;for(const x of ss)if(x.date.slice(0,7)<f)f=x.date.slice(0,7);
+  const by={};for(const x of ss){const k=x.date.slice(0,7),o=by[k]=by[k]||{n:0,min:0,vol:0};o.n++;o.min+=(+x.dur||0)/60;for(const z of x.ex){const e=exById(z.exId);if(e.t==='p'||e.t==='c')for(const st of z.sets)o.vol+=(+st.kg||0)*(+st.reps||0)}}
+  const out=[];let[y,m]=f.split('-').map(Number);for(;;){const ym=y+'-'+pad(m);if(ym>cur)break;const o=by[ym]||{n:0,min:0,vol:0};out.push({ym,y,m,n:o.n,min:Math.round(o.min),vol:Math.round(isLb()?o.vol*LB:o.vol)});if(++m>12){m=1;y++}}return out}
+const PGM={n:['Entrenamientos','entrenamientos'],min:['Tiempo','entrenando'],vol:['Kg','levantados (peso × reps)']};
+const pgFmt=(k,v,short)=>k==='min'?(v>=60?(Math.round(v/6)/10).toLocaleString('es-AR')+' h':v+' min'):k==='vol'?(short&&v>=10000?Math.round(v/1000)+' mil':v.toLocaleString('es-AR')):String(v);
+function progSheet(){const D=progData(),hasVol=D.some(x=>x.vol),gen=U.pgV!=='mes';let k=U.pgM||'n';if(k==='vol'&&!hasVol)k='n';
+  const lab=k==='vol'?UN():'';const vals=gen?D.reduce((a,x)=>(a.push((a.length?a[a.length-1]:0)+x[k]),a),[]):D.map(x=>x[k]);
+  const N=D.length,W=Math.max(N*44,Math.min(innerWidth,560)-44),H=170,top=22,bot=146,mx=Math.max(...vals,1),X=i=>N===1?W/2:22+i*(W-44)/(N-1),Y=v=>bot-(v/mx)*(bot-top);
+  let g='';D.forEach((x,i)=>{g+=`<text x="${X(i)}" y="${H-6}" text-anchor="middle">${MES[x.m-1].slice(0,3)}${x.m===1||i===0?' '+String(x.y).slice(2):''}</text>`});
+  if(gen){g+=`<polyline points="${vals.map((v,i)=>X(i)+','+Y(v)).join(' ')}" fill="none" stroke-width="2.5" stroke-linejoin="round"/>`+vals.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="3.5"/>`).join('')+`<text class="v" x="${Math.min(X(N-1),W-30)}" y="${Y(vals[N-1])-9}" text-anchor="middle">${pgFmt(k,vals[N-1],1)}</text>`}
+  else vals.forEach((v,i)=>{const bw=26,hh=Math.max(v?3:0,bot-Y(v));g+=`<rect x="${X(i)-bw/2}" y="${bot-hh}" width="${bw}" height="${hh}" rx="5"/><text class="v" x="${X(i)}" y="${bot-hh-6}" text-anchor="middle">${v?pgFmt(k,v,1):''}</text>`});
+  const first=D[0]?MES[D[0].m-1]+' '+D[0].y:'';const tot=vals[N-1]||0,lastM=D[N-1]?D[N-1][k]:0;
+  openSheet(`<h2>Progreso</h2><div class="seg"><button class="${gen?'on':''}" data-act="pgV" data-v="gen">General</button><button class="${gen?'':'on'}" data-act="pgV" data-v="mes">Mes a mes</button></div>
+  <div class="chips" style="margin-top:12px">${['n','min',...(hasVol?['vol']:[])].map(x=>`<button class="chip ${k===x?'on':''}" data-act="pgM" data-v="${x}">${PGM[x][0]}</button>`).join('')}</div>
+  <div class="pgt">${gen?pgFmt(k,tot):pgFmt(k,lastM)}${lab?' '+lab:''}</div><div class="sm mut">${gen?`${PGM[k][1]} en total, desde ${first}. La línea suma mes a mes.`:`${PGM[k][1]} en ${MES[(D[N-1]||{m:1}).m-1]}. Una barra por mes.`}</div>
+  <div class="pgc" id="pgc"><svg viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="Gráfico de progreso">${g}</svg></div>${N<2?'<p class="sm mut">El gráfico se va armando a medida que pasan los meses.</p>':''}`);
+  const c=$('#pgc');if(c)c.scrollLeft=c.scrollWidth}
 function sumExSheet(ym){const o=monthSum(ym);U.exBack=ym;
   openSheet(`<h2>Ejercicio por ejercicio</h2><p class="sm mut" style="margin-top:-4px">${ymName(ym)} · mejor serie del primer y del último entrenamiento del mes. Tocá un ejercicio para ver su ficha.</p>${o.prog.map(x=>`<button class="pg pgb" data-act="exOpen" data-id="${x.e.id}"><span>${esc(x.e.name)} <small class="mut">· ${x.n} ${x.n===1?'vez':'veces'}</small><div>${x.n>1?wTxt(x.first,x.useReps)+' → '+wTxt(x.last,x.useReps):wTxt(x.first,x.useReps)}</div></span><span class="mut">›</span></button>`).join('')}`)}
 function vPer(){
@@ -753,7 +772,7 @@ function vPer(){
   h+=sumHtml(U.sumM||ymOf(new Date()));
   // feelings
   const from=ymd(addD(monday(new Date()),-21));const fs=S.sessions.filter(s=>s.date>=from);const c={b:0,r:0,m:0};fs.forEach(s=>s.rating&&c[s.rating]++);const tot=c.b+c.r+c.m;
-  h+=`<h2>Cómo te sentiste</h2><div class="card"><div class="sm mut">Últimas 4 semanas</div>${tot?`<div class="bar">${['b','r','m'].map(v=>c[v]?`<span class="${v}" style="width:${c[v]/tot*100}%"></span>`:'').join('')}</div><div class="sm">${c.b} bueno${c.b!==1?'s':''} · ${c.r} regular${c.r!==1?'es':''} · ${c.m} malo${c.m!==1?'s':''}</div>`:'<p class="mut">Todavía no hay entrenamientos valorados.</p>'}</div>`;
+  h+=`<h2>Cómo te sentiste últimamente</h2><div class="card"><div class="sm mut">Esta semana y las 3 anteriores, aunque sean de meses distintos.</div>${tot?`<div class="bar">${['b','r','m'].map(v=>c[v]?`<span class="${v}" style="width:${c[v]/tot*100}%"></span>`:'').join('')}</div><div class="sm">${c.b} bueno${c.b!==1?'s':''} · ${c.r} regular${c.r!==1?'es':''} · ${c.m} malo${c.m!==1?'s':''}</div>`:'<p class="mut">Todavía no hay entrenamientos valorados.</p>'}</div>`;
   // records
   const ids=[...new Set(S.sessions.flatMap(s=>s.ex.map(x=>x.exId)))].filter(i=>{const e=exById(i);return e.t==='p'});
   const recs=ids.map(i=>({e:exById(i),b:bestOf(i)})).filter(x=>x.b&&x.b.kg).sort((a,b)=>a.e.name.localeCompare(b.e.name,'es'));
@@ -780,6 +799,7 @@ function vPer(){
   h+=`<h2>Ajustes</h2><div class="card"><span class="fl" style="margin-top:0">Unidad de peso</span><div class="seg"><button class="${!isLb()?'on':''}" data-act="unit" data-v="kg">Kilos</button><button class="${isLb()?'on':''}" data-act="unit" data-v="lb">Libras</button></div>
   <span class="fl">Apariencia</span><div class="seg"><button class="${S.profile.theme!=='light'?'on':''}" data-act="theme" data-v="dark">Oscuro</button><button class="${S.profile.theme==='light'?'on':''}" data-act="theme" data-v="light">Claro</button></div>
   <label class="chk"><input type="checkbox" data-pf="monthBar" ${!S.profile.noMonthBar?'checked':''}><span><b>Mostrar la barra del mes en Hoy</b><br><span class="mut sm">Los días que entrenaste este mes. Tocándola ves el resumen.</span></span></label>
+  <label class="chk"><input type="checkbox" data-pf="prog" ${!S.profile.noProg?'checked':''}><span><b>Mostrar Progreso en el resumen del mes</b><br><span class="mut sm">Gráficos de todo lo que entrenaste, en total y mes a mes.</span></span></label>
   <label class="chk"><input type="checkbox" data-pf="noBeep" ${S.profile.noBeep?'checked':''}><span><b>Silenciar el pitido del descanso</b><br><span class="mut sm">Si no lo activás, pita cuando termina el tiempo de descanso.</span></span></label>
   <label class="chk"><input type="checkbox" data-pf="showBw" ${S.profile.showBw?'checked':''}><span><b>Anotar mi peso corporal</b><br><span class="mut sm">Opcional. Si lo activás, aparece una sección para registrarlo cuando quieras.</span></span></label>
   <div style="margin-top:4px;display:grid;gap:10px"><button class="btn sec" data-act="pastOpen">Cargar un entrenamiento pasado</button><button class="btn sec" data-act="export">Descargar mis datos (Excel)</button><button class="btn sec" data-act="welShow">Ver la bienvenida de nuevo</button></div>
@@ -995,6 +1015,7 @@ const A={
   rutDelAsk:d=>{const r=d&&d.id?rutById(d.id):U.ed.r;if(!r)return;if(S.live&&S.live.rid===r.id)return toast('Primero terminá el entrenamiento en curso');openSheet(`<h2>¿Eliminar "${esc(r.name||'esta rutina')}"?</h2><p class="mut">La rutina se borra. Los entrenamientos que ya hiciste con ella quedan guardados en tu calendario y tus récords.</p><div style="margin-top:14px"><button class="btn danger" data-act="rutDel" data-id="${r.id}">Eliminar</button><button class="btn sec" style="margin-top:8px" data-act="closeSheet">Cancelar</button></div>`)},
   rutDel:d=>{const id=d.id;S.routines=S.routines.filter(x=>x.id!==id);U.ed=null;U.tab='rut';closeSheet();render();scrollTo(0,0);toast('Rutina eliminada')},
   sumEx:d=>sumExSheet(d.v),
+  prog:()=>progSheet(),pgV:d=>{U.pgV=d.v;progSheet()},pgM:d=>{U.pgM=d.v;progSheet()},
   exBack:()=>sumExSheet(U.exBack),
   exAll:d=>{U.exAllH=true;exSheet(d.id)},
   sumGo:()=>{U.sumM=ymOf(new Date());U.tab='per';render();setTimeout(()=>{const e=$('#sum');if(e)e.scrollIntoView()},30)},
@@ -1088,7 +1109,7 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   else if(d.q==='pick'){U.pick.q=t.value;refreshPick()}
   else if(d.pall!=null){U.pick.all=t.checked;refreshPick()}
   else if(d.sdf){const st=U.sd.ex[+d.e].sets[+d.s];if(d.sdf==='kg')st.kg=inW(t.value);else st.reps=parseInt(t.value)||0}
-  else if(d.pf==='monthBar'){S.profile.noMonthBar=!t.checked;save();render()}else if(d.pf){S.profile[d.pf]=t.checked;save();render()}
+  else if(d.pf==='monthBar'){S.profile.noMonthBar=!t.checked;save();render()}else if(d.pf==='prog'){S.profile.noProg=!t.checked;save();render()}else if(d.pf){S.profile[d.pf]=t.checked;save();render()}
   else if(d.kf==='share'){if(U.link){U.link.share=t.checked;KFB.setShare(UID,t.checked).catch(()=>toast('No se pudo cambiar. Revisá la conexión.'))}}
   else if(d.sdc){U.sd.ex[+d.e].cardio[d.sdc]=t.value.trim()}
 });
