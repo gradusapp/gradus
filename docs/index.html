@@ -1000,7 +1000,13 @@ document.addEventListener('change',async e=>{const t=e.target;if(t.dataset.pf||t
   if(t.id==='imp-file'&&t.files[0]){const f=t.files[0];try{toast('Leyendo el archivo…');await loadXLSX();const wb=XLSX.read(await f.arrayBuffer());const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});impPreview(xlsxToObj(rows))}catch(err){toast('No pude leer ese Excel')}}});
 
 if(window.KFB)boot();else window.addEventListener('kfb-ready',boot,{once:true});
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* actualización automática: cuando hay una versión nueva, recarga en un momento tranquilo */
+if('serviceWorker' in navigator&&location.protocol==='https:'){let upd=false,hadCtl=!!navigator.serviceWorker.controller;
+  const calm=()=>!(U.ed||U.fin||U.wk||typing()||($('#sheet')&&$('#sheet').innerHTML));
+  const doReload=()=>{if(doReload.busy)return;doReload.busy=true;try{flush()}catch(e){}setTimeout(()=>location.reload(),800)};
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtl){hadCtl=true;return}upd=true;if(calm())doReload()});
+  setInterval(()=>{if(upd&&calm())doReload()},2000);
+  navigator.serviceWorker.register('sw.js').then(reg=>{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})});setInterval(()=>reg.update().catch(()=>{}),30*60000)}).catch(()=>{})}
 }
 </script>
 </body>
